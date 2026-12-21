@@ -1,3 +1,25 @@
 {
-  "recommendations": ["charliermarsh.ruff", "astral-sh.ty", "ms-python.python"]
+  // 꼭 필요한 것
+  "recommendations": [
+    "ms-python.python",            // 인터프리터(.venv) 선택, 테스트 탐색기, 실행
+    "ms-python.debugpy",           // 디버거 (중단점, 텐서 값 들여다보기)
+    "charliermarsh.ruff",          // 린트 + 포맷 (저장할 때 포맷, import 정리)
+    "astral-sh.ty",                // 타입 검사 + 자동완성·hover·정의로 이동 (Pylance 대신)
+    "tamasfe.even-better-toml",    // pyproject.toml 자동완성·검증
+    "github.vscode-github-actions", // CI 워크플로 편집·실행 결과 보기
+    "anthropic.claude-code",       // Claude Code
+    // 있으면 좋은 것
+    "ms-toolsai.jupyter",          // 노트북에서 실험 (모델 출력·그래프 확인)
+    "usernamehw.errorlens"         // ruff·ty 오류를 줄 끝에 바로 보여줘요
+  ],
+  // ty·ruff 와 겹치거나 규칙이 다른 도구
+  "unwantedRecommendations": [
+    "ms-python.vscode-pylance",
+    "ms-python.mypy-type-checker",
+    "ms-python.pylint",
+    "ms-python.flake8",
+    "ms-python.black-formatter",
+    "ms-python.isort",
+    "meta.pyrefly"
+  ]
 }
