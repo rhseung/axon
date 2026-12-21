@@ -18,6 +18,8 @@ source = { editable = "." }
 dependencies = [
     { name = "ml-dtypes" },
     { name = "numpy" },
+    { name = "pygls" },
+    { name = "sympy" },
 ]
 
 [package.optional-dependencies]
@@ -26,10 +28,6 @@ cuda = [
 ]
 mlx = [
     { name = "mlx", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
-]
-tools = [
-    { name = "pygls" },
-    { name = "sympy" },
 ]
 
 [package.dev-dependencies]
@@ -47,10 +45,10 @@ requires-dist = [
     { name = "ml-dtypes", specifier = ">=0.7" },
     { name = "mlx", marker = "platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'mlx'", specifier = ">=0.33" },
     { name = "numpy", specifier = ">=2.5" },
-    { name = "pygls", marker = "extra == 'tools'", specifier = ">=3" },
-    { name = "sympy", marker = "extra == 'tools'", specifier = ">=1.14" },
+    { name = "pygls", specifier = ">=3" },
+    { name = "sympy", specifier = ">=1.14" },
 ]
-provides-extras = ["mlx", "cuda", "tools"]
+provides-extras = ["mlx", "cuda"]
 
 [package.metadata.requires-dev]
 dev = [

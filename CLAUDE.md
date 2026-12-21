@@ -20,6 +20,7 @@
 - Python 3.14, uv 만 써요. 명령은 전부 `uv run ...`.
 - `uv run ruff format` / `uv run ruff check` / `uv run ty check` / `uv run pytest`
 - 타입 검사는 ty (mypy, pyright 아님). `invalid-type-form` 만 꺼요.
+- shape 검사는 우리 도구가 맡아요: `uv run ax check` (CI 필수), 에디터에서는 `ax server` (LSP). axon 과 항상 같이 설치돼요.
 
 ## 코드 규칙
 
