@@ -14,6 +14,7 @@ MODULES = [
     "axon._core.rng",
     "axon._core.backend",
     "axon.net",
+    "axon.net.init",
     "axon.optim",
     "axon.optim.sched",
     "axon.data",
