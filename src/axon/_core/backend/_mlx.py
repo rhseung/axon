@@ -1,6 +1,7 @@
 """MLX: 표준 밖 차이만 (dtype 대응, Metal 에서 f64 오류, bf16 내보내기, 지연 계산, 난수)."""
 
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, ClassVar
 
 import mlx.core as mx
 import numpy as np
@@ -12,7 +13,7 @@ from axon._core.backend._numpy import NumPyBackend
 class MLXBackend(Backend[mx.array]):
     name = "mlx"
     xp = mx
-    dtypes = {  # noqa: RUF012
+    dtypes: ClassVar[Mapping[DTypeName, Any]] = {
         "bool_": mx.bool_,
         "i32": mx.int32,
         "i64": mx.int64,
