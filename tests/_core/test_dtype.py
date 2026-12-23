@@ -1,13 +1,14 @@
 """dtype 승격이 설계의 표와 맞는지, 순서와 묶는 방법에 상관없는지 봐요."""
 
 from itertools import product
+from typing import get_args
 
 import ml_dtypes
 import numpy as np
 import pytest
 
 from axon import DType, bf16, bool_, f16, f32, f64, i32, i64
-from axon._core.dtype import DTYPES, promote, promote_scalar
+from axon._core.dtype import DTYPES, DTypeName, promote, promote_scalar
 
 type DT = type[DType]
 
@@ -20,6 +21,10 @@ def join(a: DT | None, b: DT | None) -> DT | None:
         return promote(a, b)
     except TypeError:
         return None
+
+
+def test_names_match_the_literal() -> None:
+    assert tuple(d.name for d in DTYPES) == get_args(DTypeName.__value__)
 
 
 @pytest.mark.parametrize(

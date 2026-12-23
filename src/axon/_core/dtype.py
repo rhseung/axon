@@ -22,44 +22,48 @@
 - bf16 은 ml-dtypes 로 세 백엔드에서 같은 이름. Metal 에서 f64 는 몰래 CPU 로 돌리지 않고 오류.
 """
 
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, cast
+
+type DTypeName = Literal["bool_", "i32", "i64", "f16", "bf16", "f32", "f64"]
+type Kind = Literal["bool", "int", "float"]
 
 
 class DType:
-    """dtype 의 바탕 클래스. 인스턴스는 만들지 않고 클래스를 그대로 써요."""
+    """dtype 의 바탕 클래스. 인스턴스는 만들지 않고 클래스를 그대로 써요.
 
-    name: ClassVar[Literal["bool_", "i32", "i64", "f16", "bf16", "f32", "f64"]]
-    kind: ClassVar[Literal["bool", "int", "float"]]
+    하위 클래스를 선언할 때마다 `__init_subclass__` 가 불려서, 선언한 줄의 값을 클래스에 적어요.
+    """
+
+    name: ClassVar[DTypeName]
+    kind: ClassVar[Kind]
     digits: ClassVar[int]  # 유효 숫자 비트 수 (정수는 부호를 뺀 비트 수)
     exp: ClassVar[int]  # 지수 비트 수. 클수록 표현 범위가 넓어요
 
-
-class bool_(DType):  # noqa: N801
-    name, kind, digits, exp = "bool_", "bool", 1, 0
-
-
-class i32(DType):  # noqa: N801
-    name, kind, digits, exp = "i32", "int", 31, 0
+    def __init_subclass__(cls, *, kind: Kind, digits: int, exp: int = 0) -> None:
+        # __name__ 의 타입은 그냥 str 이라 cast 해요. 이름이 목록과 맞는지는 테스트가 봐요
+        cls.name = cast(DTypeName, cls.__name__)
+        cls.kind, cls.digits, cls.exp = kind, digits, exp
 
 
-class i64(DType):  # noqa: N801
-    name, kind, digits, exp = "i64", "int", 63, 0
+class bool_(DType, kind="bool", digits=1): ...
 
 
-class f16(DType):  # noqa: N801
-    name, kind, digits, exp = "f16", "float", 11, 5
+class i32(DType, kind="int", digits=31): ...
 
 
-class bf16(DType):  # noqa: N801
-    name, kind, digits, exp = "bf16", "float", 8, 8
+class i64(DType, kind="int", digits=63): ...
 
 
-class f32(DType):  # noqa: N801
-    name, kind, digits, exp = "f32", "float", 24, 8
+class f16(DType, kind="float", digits=11, exp=5): ...
 
 
-class f64(DType):  # noqa: N801
-    name, kind, digits, exp = "f64", "float", 53, 11
+class bf16(DType, kind="float", digits=8, exp=8): ...
+
+
+class f32(DType, kind="float", digits=24, exp=8): ...
+
+
+class f64(DType, kind="float", digits=53, exp=11): ...
 
 
 # 작은 것부터. promote 가 앞에서부터 찾으니 순서가 곧 "가장 작은 것" 이에요.
