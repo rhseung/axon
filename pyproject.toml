@@ -8,12 +8,13 @@ requires-python = ">=3.14"
 dependencies = [
     "numpy>=2.5",
     "ml-dtypes>=0.7",  # NumPy·CuPy 에서 bf16
+    "pygls>=3",  # shape LSP (ax server). axon 과 항상 같이 설치돼요
+    "sympy>=1.14",  # shape 엔진의 기호 계산 (C // H, 4 * C)
 ]
 
 [project.optional-dependencies]
 mlx = ["mlx>=0.33; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 cuda = ["cupy-cuda12x>=14"]
-tools = ["pygls>=3", "sympy>=1.14"]
 
 [project.scripts]
 ax = "axon.tools.__main__:main"
