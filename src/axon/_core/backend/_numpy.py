@@ -3,10 +3,10 @@
 import ml_dtypes
 import numpy as np
 
-from axon._core.backend._base import Array, Backend, DTypeName
+from axon._core.backend._base import Backend, DTypeName
 
 
-class NumPyBackend(Backend):
+class NumPyBackend(Backend[np.ndarray]):
     name = "numpy"
     xp = np
     dtypes = {  # noqa: RUF012
@@ -19,14 +19,17 @@ class NumPyBackend(Backend):
         "f64": np.dtype(np.float64),
     }
 
-    def from_numpy(self, a: np.ndarray, dtype: DTypeName) -> Array:
+    def from_numpy(self, a: np.ndarray, dtype: DTypeName) -> np.ndarray:
         return np.array(a, dtype=self.dtype(dtype))  # np.asarray 는 메모리를 나눠 써요
 
-    def to_numpy(self, x: Array) -> np.ndarray:
+    def to_numpy(self, x: np.ndarray) -> np.ndarray:
         return np.array(x)
 
-    def normal(self, key: int, shape: tuple[int, ...]) -> Array:
+    def materialize(self, *arrays: np.ndarray) -> None:
+        pass  # NumPy 는 부르는 즉시 계산해요
+
+    def normal(self, key: int, shape: tuple[int, ...]) -> np.ndarray:
         return np.random.default_rng(key).standard_normal(shape, dtype=np.float32)
 
-    def uniform(self, key: int, shape: tuple[int, ...]) -> Array:
+    def uniform(self, key: int, shape: tuple[int, ...]) -> np.ndarray:
         return np.random.default_rng(key).random(shape, dtype=np.float32)

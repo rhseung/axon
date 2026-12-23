@@ -600,6 +600,9 @@ uv run pytest               # 백엔드 매개변수 테스트, gradcheck, hypot
 - **ax 출력.** ruff 형식(`file:line:col: SHP003 메시지`)이고, 줄 단위로 `# ax: ignore[SHP003]` 로 꺼요. 설정은 pyproject 의 `[tool.ax.check]`.
 - **백엔드.** 계산은 Array API 표준(`x.__array_namespace__()`) 한 벌로 하고, 백엔드 파일에는 표준 밖 차이(dtype 대응, 난수, `out=` 제자리 쓰기, Metal f64 오류)만 둬요. NumPy 가 기준이고 MLX(Metal), CuPy(CUDA) 순서로 붙여요.
   - dtype 은 이름 문자열(`"f32"`)로만 주고받아요. 결과 dtype 은 `dtype.py` 가 정하고, `backend.finish(x, dtype)` 가 그 dtype 의 배열로 맞춰요 (argmax 는 NumPy i64, MLX uint32).
+  - 배열 타입은 `Array` Protocol 이에요. 두 라이브러리의 배열이 함께 가진 것 중 쓰는 것(`shape`, `ndim`, `dtype`, `__array_namespace__`, 이항 연산자, 크기 비교, 인덱싱)만 적었어요. 연산자 결과는 `Any` 라서 함수의 반환 타입을 `-> Array` 로 적어요.
+  - 백엔드 이름 타입 `BackendName` 은 바탕 클래스가 아니라 `_load.py` 에 있어요. 바탕 클래스는 자기 하위 클래스를 몰라야 해서예요.
+  - MLX 의 지연 계산은 `backend.materialize(*arrays)` 로 끝내요 (NumPy 는 아무 일도 안 해요).
   - 합은 `xp.sum` 대신 `backend.sum` 이에요. bf16 은 256 + 1 = 256 이라 NumPy 에서 1 을 1000번 더하면 256 이 나와요. 16비트 실수는 f32 로 더하고 마지막에 반올림해요.
   - NumPy 와 주고받을 때는 항상 복사해요. 난수는 정수 key 를 받아 f32 로 줘요.
 
@@ -624,7 +627,7 @@ src/axon/
 │   ├── _probes.py            # [생성] 타입 검사용
 │   ├── autodiff.py           # 노드 기록, 역전파, grad, value_and_grad
 │   ├── rng.py                # seed 스코프
-│   └── backend/  _base.py  _numpy.py  _mlx.py  _cupy.py  _load.py  _backend_of.py
+│   └── backend/  _array.py  _base.py  _numpy.py  _mlx.py  _cupy.py  _load.py  _backend_of.py
 ├── net/                      # linear.py  relu.py  layer_norm.py ...  init/he.py ...
 ├── optim/                    # _base.py  sgd.py  adam.py  adamw.py  sched/
 ├── data.py                   # Loader
@@ -670,6 +673,8 @@ examples/
 - 난수 상태를 체크포인트에 넣는 키워드 (`rng=True` 같은 것).
 - `data.Loader` 의 멀티프로세스 워커, 복사 없는 경로(DLPack, Arrow), 메모리보다 큰 데이터.
 - 사용자가 백엔드와 장치를 고르는 방법. 지금은 내부 함수 `load("mlx")` 까지만 있어요.
+- (제안) `model.update(...)` 가 끝에서 새 파라미터를 `backend.materialize` 해요. 학습 루프에서 값을 안 읽으면 MLX 가 스텝마다 계산과 배치를 쌓아요 (배치 128개짜리 784 → 10 선형 모델 468 스텝에 179 MB, 부르면 0 MB). 파라미터만 넘겨도 그걸 만드는 데 쓴 m, v 까지 계산돼요. 파라미터 계산에 안 쓰이는 상태(EMA 등)는 따로 넘겨야 해요.
+- 사용자가 만든 백엔드를 `Backend` 객체로 등록하는 길 (`register`). `backend_of` 가 등록된 것도 찾게 하면 돼요.
 - 갱신의 `out=` 제자리 쓰기와 텐서 불변이 부딪히는 경우: `W0 = model.W` 를 들고 있으면 갱신 뒤 `W0` 도 바뀌어요.
 - MLX 의 `take` 는 범위를 벗어난 번호에 오류를 내지 않아요. `Take` 에서 검사할지.
 - mixed precision(bf16 계산 + f32 마스터 가중치), 기울기 누적.

@@ -1,5 +1,6 @@
 """백엔드가 달라도 dtype, 값, 복사, 난수 규칙이 같은지 봐요."""
 
+import io
 from collections.abc import Callable
 from typing import Any
 
@@ -135,6 +136,24 @@ def test_random_distribution(backend: Backend) -> None:
     assert abs(u.mean() - 0.5) < 0.01
 
 
+def test_materialize_finishes_optimizer_state_too() -> None:
+    mx = pytest.importorskip("mlx.core")
+    backend = load("mlx")
+    before = mx.get_active_memory()
+    w, m = mx.zeros((8,)), mx.zeros((8,))
+    for step in range(50):
+        batch = mx.full((1_000_000,), float(step))  # f32 4 MB
+        m = 0.9 * m + batch[:8]
+        w = w - 0.1 * m
+        backend.materialize(w)  # m 은 넘기지 않아요
+        del batch
+    # m 이 배치를 붙잡고 있으면 200 MB 가 남아요
+    assert mx.get_active_memory() - before < 10_000_000
+    dot = io.StringIO()
+    mx.export_to_dot(dot, m)
+    assert "->" not in dot.getvalue()  # m 도 계산이 끝나서 남은 연산이 없어요
+
+
 def test_f64_on_metal_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
     mx = pytest.importorskip("mlx.core")
     monkeypatch.setattr(mx, "default_device", lambda: mx.Device(mx.gpu))
@@ -147,6 +166,6 @@ def test_f64_on_metal_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_load_errors() -> None:
     with pytest.raises(ValueError, match="torch"):
-        load("torch")
+        load("torch")  # ty: ignore[invalid-argument-type]
     with pytest.raises(NotImplementedError):
         load("cupy")
