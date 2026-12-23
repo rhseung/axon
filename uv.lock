@@ -1,6 +1,11 @@
 version = 1
 revision = 3
 requires-python = ">=3.14"
+resolution-markers = [
+    "platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "sys_platform == 'linux'",
+    "(platform_machine != 'arm64' and sys_platform == 'darwin') or (sys_platform != 'darwin' and sys_platform != 'linux')",
+]
 
 [[package]]
 name = "attrs"
@@ -33,6 +38,8 @@ mlx = [
 [package.dev-dependencies]
 dev = [
     { name = "hypothesis" },
+    { name = "mlx", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or sys_platform == 'linux'" },
+    { name = "mlx", extra = ["cpu"], marker = "sys_platform == 'linux'" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "safetensors" },
@@ -53,6 +60,8 @@ provides-extras = ["mlx", "cuda"]
 [package.metadata.requires-dev]
 dev = [
     { name = "hypothesis", specifier = ">=6" },
+    { name = "mlx", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", specifier = ">=0.33" },
+    { name = "mlx", extras = ["cpu"], marker = "sys_platform == 'linux'", specifier = ">=0.33" },
     { name = "pytest", specifier = ">=9" },
     { name = "ruff", specifier = ">=0.17" },
     { name = "safetensors", specifier = ">=0.8" },
@@ -289,21 +298,43 @@ name = "mlx"
 version = "0.33.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "mlx-metal" },
+    { name = "mlx-metal", marker = "sys_platform != 'linux'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/09/bc/d3c2dfbbc0aecd65d5b2229006794fe2f6d0b0c501729483cccc1ba1b951/mlx-0.33.0-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:0c5750e11d220126ee12feb91d592326c3b37675966df9b006da7e4ed9d038f4", size = 685138, upload-time = "2026-12-18T07:27:53.435Z" },
     { url = "https://files.pythonhosted.org/packages/19/83/cd7762646befd961e43a5805128c8c8dd7e1420ed4cdbf998d01404eb5d4/mlx-0.33.0-cp314-cp314-macosx_26_0_arm64.whl", hash = "sha256:8a15f98db48bf190b0589416ddfcf78fc4affd81c99930917fd6ee467ab8557a", size = 685084, upload-time = "2026-12-18T07:27:54.724Z" },
     { url = "https://files.pythonhosted.org/packages/46/40/11db463ba17db0a580e2203507fabd5e31ec7d8a84fd90ada80198c698c7/mlx-0.33.0-cp314-cp314-macosx_27_0_arm64.whl", hash = "sha256:596e9ca7d5b44f2916460e5f89cb122e13aef56a0a24a602dec4e73cd24b1980", size = 685082, upload-time = "2026-12-18T07:27:56.033Z" },
+    { url = "https://files.pythonhosted.org/packages/d6/86/77282e4af5820a3a85a23ed2fca899c0defd7bb2717aea73f2fd91cfc715/mlx-0.33.0-cp314-cp314-manylinux_2_39_aarch64.whl", hash = "sha256:43211ce1ee107d956fa56acc7a20285f1a0a6ce1bb68b6ac1498626dffe6e4d0", size = 710936, upload-time = "2026-12-18T07:27:57.236Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/7a/76d743ba410453bfc50350891b9e0e561f16b7859ba938c2fdf13140d3b9/mlx-0.33.0-cp314-cp314-manylinux_2_39_x86_64.whl", hash = "sha256:f7c49060bf4a6c6b520fc0d71b11df8f24be02db1734439776c5f1f71120dc4c", size = 809437, upload-time = "2026-12-18T07:27:58.78Z" },
     { url = "https://files.pythonhosted.org/packages/b7/3e/f168c9589ebba28e7da2c113bf0cbcb814d2d95c816e4a8d84f02d507c57/mlx-0.33.0-cp314-cp314t-macosx_15_0_arm64.whl", hash = "sha256:2e71e1c71acd59cf7eef8a0868d21fbb44783bba1097c12ccb447e362d7e5d64", size = 707171, upload-time = "2026-12-18T07:28:02.634Z" },
     { url = "https://files.pythonhosted.org/packages/6b/4d/03743480c852543f56e692a45d43a80ec4cb7170697a611c6b2ec632f3bb/mlx-0.33.0-cp314-cp314t-macosx_26_0_arm64.whl", hash = "sha256:b0210a8f53d88371a388acbc260e33a1d6b6e53e74721803f3757b0e0e57bc03", size = 707120, upload-time = "2026-12-18T07:28:04.001Z" },
     { url = "https://files.pythonhosted.org/packages/3d/2b/b4c696afe0abed72e2ffefb8bfd56e713cd06ba96e3e228ad8ba677e5966/mlx-0.33.0-cp314-cp314t-macosx_27_0_arm64.whl", hash = "sha256:9d0c35b57e622e4ea9ce49907a6496079d2771771e2e3933968662b1fb8d746a", size = 707115, upload-time = "2026-12-18T07:28:05.219Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/46/b68b021c9f4d12c65985e5a5a8ac02037fb6835784cfbedb1406538d4a4f/mlx-0.33.0-cp314-cp314t-manylinux_2_39_aarch64.whl", hash = "sha256:875482f6249c87ad6b900db6c440ea47ee4d9c2be189dddeaaca098a5d4a90f0", size = 717987, upload-time = "2026-12-18T07:28:06.519Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/58/3b70d69b97f84ad66f4744114cbbc0bd09a68fb3ad05d505fa0e165546c0/mlx-0.33.0-cp314-cp314t-manylinux_2_39_x86_64.whl", hash = "sha256:5ad5f5177d4b5b7872b7871c7c6a14587cd5ccbfbf7f871d3edab1931b4af8a9", size = 815635, upload-time = "2026-12-18T07:28:08.151Z" },
     { url = "https://files.pythonhosted.org/packages/0b/38/0732931982e838468e3ea92986a56c051f79afe780bea31130f42341eb2e/mlx-0.33.0-cp315-cp315-macosx_15_0_arm64.whl", hash = "sha256:392831141df1397ca1e5c0b9923b72397fc6deac9d457ca23315efb058200889", size = 685209, upload-time = "2026-12-18T07:28:11.666Z" },
     { url = "https://files.pythonhosted.org/packages/78/e8/3730da684a4befb3d6975d761979f5d1590491d18e6677afb437a386e8a2/mlx-0.33.0-cp315-cp315-macosx_26_0_arm64.whl", hash = "sha256:0a132caa775506c372b6c14864d29aee71944b97ab1f519daff1ebfc38a3b8df", size = 685202, upload-time = "2026-12-18T07:28:12.887Z" },
     { url = "https://files.pythonhosted.org/packages/94/ff/0234b029f0ee64db310d53cefba26d33d1a7f4187664acd62cea0898496f/mlx-0.33.0-cp315-cp315-macosx_27_0_arm64.whl", hash = "sha256:0f8ff125784f05dd0181caec697323f77c2116353f98b3744b5006bb7c111bf4", size = 685206, upload-time = "2026-12-18T07:28:14.098Z" },
+    { url = "https://files.pythonhosted.org/packages/a2/d3/d558a91fc9d1e95e142b6f1843b45133e9ba6646b9f642e3b5e80e612243/mlx-0.33.0-cp315-cp315-manylinux_2_39_aarch64.whl", hash = "sha256:daeb4eb90a614b7f2a3cf330e60be37bd0d5f369adc62a3443638e6c0bcdf052", size = 711642, upload-time = "2026-12-18T07:28:15.44Z" },
+    { url = "https://files.pythonhosted.org/packages/16/58/c03a16fc8b85df80932c9771889f000b14286102d8e4cd130f5e2539e978/mlx-0.33.0-cp315-cp315-manylinux_2_39_x86_64.whl", hash = "sha256:c24e2cc26763d8eac43a283f302e571f80c657edd7a0c58b1b9cc3c957520b4b", size = 809649, upload-time = "2026-12-18T07:28:16.847Z" },
     { url = "https://files.pythonhosted.org/packages/58/29/5b7e175f0cced38ecd4717d0fcb4c3fec91f54d2ea4f71130d2b810ad3bd/mlx-0.33.0-cp315-cp315t-macosx_15_0_arm64.whl", hash = "sha256:6cb6ed86d463e2f521bfecd4e4e87ce67ffeeaa2115e9ae6551e34875982fb80", size = 707336, upload-time = "2026-12-18T07:28:20.612Z" },
     { url = "https://files.pythonhosted.org/packages/b1/7f/6224112069f2c59dc952fd9da1858675376c038eedc75181f0c2102c8d6c/mlx-0.33.0-cp315-cp315t-macosx_26_0_arm64.whl", hash = "sha256:797838b010dcaf0de2d2f19837125b4f3e8d7ef948392fb3e7f5190ca33f23ba", size = 707326, upload-time = "2026-12-18T07:28:21.907Z" },
     { url = "https://files.pythonhosted.org/packages/da/29/a1d10fa79383642d4fc72afe821e154beab7ead8713169582670f400eead/mlx-0.33.0-cp315-cp315t-macosx_27_0_arm64.whl", hash = "sha256:a236119bb3d91d85d5f74183f2dfecb48f289db29dcf80696bd2ca6c3ebf80b5", size = 707323, upload-time = "2026-12-18T07:28:23.144Z" },
+    { url = "https://files.pythonhosted.org/packages/80/65/73ec3ec345c5a975a15d672e4bf937c436ddd67b022a2f4211ec8c71ce1d/mlx-0.33.0-cp315-cp315t-manylinux_2_39_aarch64.whl", hash = "sha256:d12b9cb478bd82250d245b2d7130e47580b9423911cfe04d6c0c2e76606356e6", size = 718998, upload-time = "2026-12-18T07:28:24.813Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/00/068b9f87474ea5a33229eacb95d7c06e362a5adf3cdd1bf460684494b901/mlx-0.33.0-cp315-cp315t-manylinux_2_39_x86_64.whl", hash = "sha256:7f32ed03f2541efe67b47da10493b3c449cfd5075d099ffe2d60139aecc87000", size = 817001, upload-time = "2026-12-18T07:28:26.108Z" },
+]
+
+[package.optional-dependencies]
+cpu = [
+    { name = "mlx-cpu" },
+]
+
+[[package]]
+name = "mlx-cpu"
+version = "0.33.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ad/42/6473ab4636355e6bbaf90cb9d2293bc2972771799a052d06dc41f6b9a37d/mlx_cpu-0.33.0-py3-none-manylinux_2_39_aarch64.whl", hash = "sha256:051e149c80fa9e74d6bee04e4de098e714e031779c02201f2fbde78569ccf9d3", size = 9734526, upload-time = "2026-12-18T07:27:05.847Z" },
+    { url = "https://files.pythonhosted.org/packages/d8/31/4311fcbe4b38122a7b5f629d0bb9b1d95ca71bfbadfbc0803189425439b4/mlx_cpu-0.33.0-py3-none-manylinux_2_39_x86_64.whl", hash = "sha256:58875848bc088c200cf72d50263553f936a1d46fe2a775c3355804de20a7f3db", size = 11122851, upload-time = "2026-12-18T07:27:11.307Z" },
 ]
 
 [[package]]

@@ -1,0 +1,85 @@
+"""Backend: 백엔드마다 다른 것만 모은 바탕 클래스."""
+
+from abc import ABC, abstractmethod
+from collections.abc import Mapping
+from typing import Any, ClassVar, Literal
+
+import numpy as np
+
+type DTypeName = Literal["bool_", "i32", "i64", "f16", "bf16", "f32", "f64"]
+type Array = Any  # np.ndarray, mx.array 처럼 __array_namespace__() 가 있는 배열
+
+
+class Backend(ABC):
+    """배열 라이브러리 하나를 감싸요.
+
+    계산은 여기 없어요. 연산은 배열에서 바로 표준 함수를 꺼내 써요.
+
+        xp = x.__array_namespace__()
+        y = xp.exp(x)
+
+    여기에는 표준 함수만으로는 결과가 갈리는 것만 둬요: dtype 이름, 결과 dtype, 합, NumPy 와
+    주고받기, 난수.
+    """
+
+    name: ClassVar[str]
+    xp: ClassVar[Any]  # 표준 함수가 들어 있는 모듈 (numpy, mlx.core)
+    dtypes: ClassVar[Mapping[DTypeName, Any]]  # 우리 이름 → 라이브러리의 dtype 객체
+
+    def dtype(self, name: DTypeName) -> Any:
+        """우리 이름을 라이브러리의 dtype 객체로 바꿔요."""
+        return self.dtypes[name]
+
+    def dtype_name(self, x: Array) -> DTypeName:
+        """배열의 dtype 을 우리 이름으로 돌려줘요."""
+        for name, dtype in self.dtypes.items():
+            if x.dtype == dtype:
+                return name
+        raise TypeError(f"axon 에 없는 dtype 이에요: {x.dtype}")
+
+    def finish(self, x: Array, dtype: DTypeName) -> Array:
+        """계산 결과를 우리가 정한 dtype 의 배열로 맞춰요.
+
+        같은 표준 함수도 결과 dtype 이 달라요 (argmax 는 NumPy i64, MLX uint32).
+        NumPy 는 0차원 결과를 배열이 아니라 스칼라로 주기도 해서 asarray 를 먼저 거쳐요.
+        """
+        x = self.xp.asarray(x)
+        target = self.dtype(dtype)
+        return x if x.dtype == target else self.xp.astype(x, target)
+
+    def sum(
+        self,
+        x: Array,
+        *,
+        axis: int | tuple[int, ...] | None,
+        dtype: DTypeName,
+        keepdims: bool = False,
+    ) -> Array:
+        """axis 를 따라 더해요. 더하기 전에 넉넉한 dtype 으로 올려요.
+
+        - bf16 은 유효 숫자가 8비트라 256 + 1 = 256 이에요. 1 을 1000번 더하면 256 에서 멈춰요.
+          그래서 16비트 실수는 f32 로 더하고 마지막에 한 번만 반올림해요.
+        - 정수는 결과 dtype 으로 먼저 올려야 더하는 도중에 넘치지 않아요.
+        """
+        wide: DTypeName = "f32" if dtype in ("f16", "bf16") else dtype
+        total = self.xp.sum(self.finish(x, wide), axis=axis, keepdims=keepdims)
+        return self.finish(total, dtype)
+
+    @abstractmethod
+    def from_numpy(self, a: np.ndarray, dtype: DTypeName) -> Array:
+        """NumPy 배열을 복사해 와요. 원본을 나중에 고쳐도 텐서는 그대로예요."""
+
+    @abstractmethod
+    def to_numpy(self, x: Array) -> np.ndarray:
+        """NumPy 배열로 복사해 줘요. 받은 쪽이 고쳐도 텐서는 그대로예요."""
+
+    @abstractmethod
+    def normal(self, key: int, shape: tuple[int, ...]) -> Array:
+        """표준정규분포 N(0, 1) 의 f32 배열. key 가 같으면 값도 같아요.
+
+        key 는 0 이상 2^64 미만이에요. 백엔드끼리는 생성기가 달라서 값이 달라요.
+        """
+
+    @abstractmethod
+    def uniform(self, key: int, shape: tuple[int, ...]) -> Array:
+        """[0, 1) 균등분포의 f32 배열. key 규칙은 normal 과 같아요."""

@@ -25,6 +25,8 @@ dev = [
     "hypothesis>=6",
     "ruff>=0.17",
     "ty>=1.5",
+    "mlx>=0.33; sys_platform == 'darwin' and platform_machine == 'arm64'",  # 백엔드 테스트 (Metal)
+    "mlx[cpu]>=0.33; sys_platform == 'linux'",  # 같은 테스트를 CI 에서 (CPU 빌드)
     "safetensors>=0.8",  # io.py 결과를 공식 구현과 대조하는 테스트에만 써요
 ]
 
