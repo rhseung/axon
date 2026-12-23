@@ -1,15 +1,15 @@
-"""MLX: 표준 밖 차이만 (dtype 대응, Metal 에서 f64 오류, bf16 내보내기, 난수)."""
+"""MLX: 표준 밖 차이만 (dtype 대응, Metal 에서 f64 오류, bf16 내보내기, 지연 계산, 난수)."""
 
 from typing import Any
 
 import mlx.core as mx
 import numpy as np
 
-from axon._core.backend._base import Array, Backend, DTypeName
+from axon._core.backend._base import Backend, DTypeName
 from axon._core.backend._numpy import NumPyBackend
 
 
-class MLXBackend(Backend):
+class MLXBackend(Backend[mx.array]):
     name = "mlx"
     xp = mx
     dtypes = {  # noqa: RUF012
@@ -27,18 +27,21 @@ class MLXBackend(Backend):
             raise TypeError("Metal 은 f64 를 계산하지 못해요. f32 를 쓰거나 NumPy 백엔드를 쓰세요")
         return super().dtype(name)
 
-    def from_numpy(self, a: np.ndarray, dtype: DTypeName) -> Array:
+    def from_numpy(self, a: np.ndarray, dtype: DTypeName) -> mx.array:
         # 반올림은 NumPy 쪽에서 끝내요. f64 배열을 GPU 로 보내지 않고, 두 백엔드의 값도 같아져요.
         target = self.dtype(dtype)
         return mx.array(np.asarray(a, dtype=NumPyBackend.dtypes[dtype]), dtype=target)
 
-    def to_numpy(self, x: Array) -> np.ndarray:
+    def to_numpy(self, x: mx.array) -> np.ndarray:
         if x.dtype == mx.bfloat16:  # NumPy 가 모르는 형식이라 비트 그대로 옮겨서 이름만 바꿔요
             return np.array(x.view(mx.uint16)).view(NumPyBackend.dtypes["bf16"])
         return np.array(x)  # np.asarray 는 MLX 와 메모리를 나눠 써요
 
-    def normal(self, key: int, shape: tuple[int, ...]) -> Array:
+    def materialize(self, *arrays: mx.array) -> None:
+        mx.eval(*arrays)
+
+    def normal(self, key: int, shape: tuple[int, ...]) -> mx.array:
         return mx.random.normal(shape, dtype=mx.float32, key=mx.random.key(key))
 
-    def uniform(self, key: int, shape: tuple[int, ...]) -> Array:
+    def uniform(self, key: int, shape: tuple[int, ...]) -> mx.array:
         return mx.random.uniform(shape=shape, dtype=mx.float32, key=mx.random.key(key))

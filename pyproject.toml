@@ -41,6 +41,7 @@ line-length = 100
 select = ["E", "F", "I", "UP", "B", "N", "RUF"]
 
 [tool.ty.rules]
+unused-ignore-comment = "error"  # 필요 없어진 ty: ignore 를 남기지 않아요
 invalid-type-form = "ignore"  # B, T = ax.dims("B T") 를 타입 자리에 쓰기 위해 (shape 검사는 ax check 가 맡아요)
 
 [tool.pytest.ini_options]
