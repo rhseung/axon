@@ -286,7 +286,7 @@ a = t.to_numpy()
 
 Python 리스트도 짝이 맞는 이름으로 주고받아요: `Tensor.from_list([[1, 2], [3, 4]], i64)`, `t.to_list()`.
 
-**프리미티브 31개** (`src/axon/_core/ops/`, 파일마다 docstring 만 있고 본문은 같이 써요)
+**프리미티브 32개** (`src/axon/_core/ops/`, 파일마다 docstring 만 있고 본문은 같이 써요)
 
 | 종류 | 연산 | 미분 |
 | --- | --- | --- |
@@ -295,6 +295,7 @@ Python 리스트도 짝이 맞는 이름으로 주고받아요: `Tensor.from_lis
 | 비교 | eq, ne, lt, le, gt, ge | 없음 (bool 출력은 자동으로 상수) |
 | 원소별 | exp, log, sqrt, tanh | 있음 |
 | 줄이기 | sum, max, mean, var | 있음 (mean, var 는 합성) |
+| 정규화 | softmax | 있음 (합성) |
 | 인덱스 | argmax | 없음 (정수 출력) |
 | 모양 | reshape, transpose, concat, split, take | 있음 |
 | 선택·기타 | where, astype, detach | where·astype 있음, detach 는 끊기 |
@@ -311,7 +312,7 @@ class Exp[*S](Op[Tensor[f32, *S], Tensor[f32, *S]]):
 ```
 
 - `scripts/gen_prims.py` 가 Op 를 읽어 연산 칸, Tensor 메서드, 축 이름 broadcasting 오버로드, 타입 검사용 probe(`_core/_probes.py`)를 생성해요. 생성 영역은 손으로 고치지 않아요.
-- backward 를 쓰지 않은 Op 는 합성 연산이에요. 엔진이 안쪽 연산을 따라 미분해요 (mean, var).
+- backward 를 쓰지 않은 Op 는 합성 연산이에요. 엔진이 안쪽 연산을 따라 미분해요 (mean, var, softmax).
 - 출력 dtype 이 bool 이나 정수인 연산은 엔진이 자동으로 상수로 다뤄요. 따로 표시하지 않아요.
 - backward 도 Tensor 연산으로 써요. 그래야 2계 미분이 그대로 돼요.
 
@@ -649,7 +650,7 @@ examples/
 9. **save / load.**
 10. **shape 도구 마무리.** 프로젝트 전체 진단(ty 의 workspace 모드) 거르기, code action, 범위 제약, `reshape` 크기 계산, 2단계 연산 규칙.
 11. **MLX 백엔드.** 같은 테스트를 Metal 에서.
-12. **2단계 프리미티브와 GPT.** pow, sqrt, tanh, reshape, transpose, take, concat, split, var 와 Embedding, LayerNorm, GELU, 고계 미분 테스트.
+12. **2단계 프리미티브와 GPT.** pow, sqrt, tanh, reshape, transpose, take, concat, split, var, softmax 와 Embedding, LayerNorm, GELU, 고계 미분 테스트.
 
 손으로 먼저 유도해볼 질문: matmul 의 backward 를 인덱스로 쓰면 왜 전치가 나오나요? broadcast 된 입력의 기울기는 왜 그 축으로 더하나요? 순차 MLP 에서도 왜 위상 정렬이 필요한가요? softmax 와 cross-entropy 를 합쳐 미분하면 왜 p − y 인가요?
 
