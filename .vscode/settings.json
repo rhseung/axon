@@ -1,0 +1,28 @@
+{
+  // 파이썬: uv 가 만든 .venv 를 써요
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  // 언어 서버는 ty 가 맡아요 (Pylance 끄기)
+  "python.languageServer": "None",
+  "ty.diagnosticMode": "workspace",
+  "ty.importStrategy": "fromEnvironment",
+  // ruff: 저장할 때 포맷 + import 정리 + 고칠 수 있는 린트 고치기
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports.ruff": "explicit",
+      "source.fixAll.ruff": "explicit"
+    },
+    "editor.rulers": [100]
+  },
+  "ruff.importStrategy": "fromEnvironment",
+  // 테스트
+  "python.testing.pytestEnabled": true,
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestArgs": ["tests"],
+  // toml
+  "[toml]": { "editor.defaultFormatter": "tamasfe.even-better-toml" },
+  // 생성 파일은 손으로 고치지 않아요
+  "files.readonlyInclude": { "src/axon/_core/_probes.py": true },
+  "files.exclude": { "**/__pycache__": true, "**/.pytest_cache": true, "**/.ruff_cache": true }
+}

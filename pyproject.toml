@@ -1,0 +1,44 @@
+[project]
+name = "axon"
+version = "0.0.0"
+description = "밑바닥부터 만드는 Python 딥러닝 프레임워크"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14"
+dependencies = [
+    "numpy>=2.5",
+    "ml-dtypes>=0.7",  # NumPy·CuPy 에서 bf16
+]
+
+[project.optional-dependencies]
+mlx = ["mlx>=0.33; sys_platform == 'darwin' and platform_machine == 'arm64'"]
+cuda = ["cupy-cuda12x>=14"]
+tools = ["pygls>=3", "sympy>=1.14"]
+
+[project.scripts]
+ax = "axon.tools.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "hypothesis>=6",
+    "ruff>=0.17",
+    "ty>=1.5",
+    "safetensors>=0.8",  # io.py 결과를 공식 구현과 대조하는 테스트에만 써요
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.15"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "N", "RUF"]
+
+[tool.ty.rules]
+invalid-type-form = "ignore"  # B, T = ax.dims("B T") 를 타입 자리에 쓰기 위해 (shape 검사는 ax check 가 맡아요)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
