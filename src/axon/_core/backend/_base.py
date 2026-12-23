@@ -75,7 +75,7 @@ class Backend[A: Array](ABC):
         """NumPy 배열로 복사해 줘요. 받은 쪽이 고쳐도 텐서는 그대로예요."""
 
     @abstractmethod
-    def materialize(self, *arrays: A) -> None:
+    def compute(self, *arrays: A) -> None:
         """미뤄 둔 계산을 지금 끝내요. 이미 계산된 배열이면 아무 일도 없어요.
 
         MLX 는 값을 읽을 때까지 계산을 미루고, 그때까지 필요한 입력을 전부 붙잡고 있어요.

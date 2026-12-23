@@ -14,14 +14,14 @@ if TYPE_CHECKING:
     import mlx.core as mx
 
 
-def compute(a: Array, b: Array) -> Array:
+def formula(a: Array, b: Array) -> Array:
     """연산 본문처럼 배열에 연산자를 바로 써요."""
     return ((a + b) * a - b / 2.0) @ b**2 * (a > b)[0]
 
 
 def test_operators(backend: Backend) -> None:
     a, b = np.array([[1.0, 2.0], [3.0, 4.0]]), np.array([[0.0, 3.0], [1.0, 1.0]])
-    y = compute(backend.from_numpy(a, "f32"), backend.from_numpy(b, "f32"))
+    y = formula(backend.from_numpy(a, "f32"), backend.from_numpy(b, "f32"))
     expected = ((a + b) * a - b / 2.0) @ b**2 * (a > b)[0]
     np.testing.assert_allclose(backend.to_numpy(backend.finish(y, "f32")), expected)
 

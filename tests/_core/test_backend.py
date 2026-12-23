@@ -136,7 +136,7 @@ def test_random_distribution(backend: Backend) -> None:
     assert abs(u.mean() - 0.5) < 0.01
 
 
-def test_materialize_finishes_optimizer_state_too() -> None:
+def test_compute_finishes_optimizer_state_too() -> None:
     mx = pytest.importorskip("mlx.core")
     backend = load("mlx")
     before = mx.get_active_memory()
@@ -145,7 +145,7 @@ def test_materialize_finishes_optimizer_state_too() -> None:
         batch = mx.full((1_000_000,), float(step))  # f32 4 MB
         m = 0.9 * m + batch[:8]
         w = w - 0.1 * m
-        backend.materialize(w)  # m 은 넘기지 않아요
+        backend.compute(w)  # m 은 넘기지 않아요
         del batch
     # m 이 배치를 붙잡고 있으면 200 MB 가 남아요
     assert mx.get_active_memory() - before < 10_000_000
