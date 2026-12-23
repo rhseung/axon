@@ -25,7 +25,7 @@ class NumPyBackend(Backend[np.ndarray]):
     def to_numpy(self, x: np.ndarray) -> np.ndarray:
         return np.array(x)
 
-    def materialize(self, *arrays: np.ndarray) -> None:
+    def compute(self, *arrays: np.ndarray) -> None:
         pass  # NumPy 는 부르는 즉시 계산해요
 
     def normal(self, key: int, shape: tuple[int, ...]) -> np.ndarray:

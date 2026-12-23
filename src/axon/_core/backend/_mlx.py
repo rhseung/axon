@@ -37,7 +37,7 @@ class MLXBackend(Backend[mx.array]):
             return np.array(x.view(mx.uint16)).view(NumPyBackend.dtypes["bf16"])
         return np.array(x)  # np.asarray 는 MLX 와 메모리를 나눠 써요
 
-    def materialize(self, *arrays: mx.array) -> None:
+    def compute(self, *arrays: mx.array) -> None:
         mx.eval(*arrays)
 
     def normal(self, key: int, shape: tuple[int, ...]) -> mx.array:
