@@ -565,7 +565,7 @@ with ax.seed(42):
 ```
 
 - 상태는 (시드, 꺼낸 횟수)라 같은 시드로 다시 들어가면 결과가 같아요. 구간을 나가면 바깥 상태가 끊기지 않고 이어져요. 구현은 `contextvars` 예요 (`core-poc/rng/scoped_rng.py`).
-- 난수 생성은 Array API 표준에 없어서 백엔드 파일이 맡아요.
+- 난수 생성은 Array API 표준에 없어서 백엔드 파일이 맡아요. (시드, 꺼낸 횟수)를 섞어 정수 key 하나로 만들어 넘겨요. 시제품처럼 `Philox(counter=횟수)` 로 쓰면 다음 난수가 앞 난수를 4칸 민 것과 겹쳐요.
 
 **체크포인트.** 형식은 safetensors 이고, 넘긴 것만 저장해요. 인자는 전부 키워드예요.
 
@@ -595,10 +595,13 @@ uv run pytest               # 백엔드 매개변수 테스트, gradcheck, hypot
 ```
 
 - **Python 3.14, uv 만.** 3.14 의 지연 평가 주석 덕에 `Tensor[f32, B, T]` 힌트에 따옴표가 필요 없고, 클래스 타입 매개변수의 기본값(`K = C // N`)을 써요.
-- **의존성.** 기본은 numpy, ml-dtypes(bf16), pygls, sympy(shape 도구). 선택은 `axon[mlx]`(Apple Silicon), `axon[cuda]`(cupy). 개발 그룹은 pytest, hypothesis, ruff, ty, safetensors(대조용).
+- **의존성.** 기본은 numpy, ml-dtypes(bf16), pygls, sympy(shape 도구). 선택은 `axon[mlx]`(Apple Silicon), `axon[cuda]`(cupy). 개발 그룹은 pytest, hypothesis, ruff, ty, safetensors(대조용), mlx(백엔드 테스트. Mac 은 Metal, CI 는 Linux CPU 빌드).
 - **CI.** `uv sync --locked` → `ruff format --check` → `ruff check` → `ax check`(안에서 `ty check`) → `pytest`, 그리고 `gen_prims.py --check` 로 생성 코드가 최신인지 봐요.
 - **ax 출력.** ruff 형식(`file:line:col: SHP003 메시지`)이고, 줄 단위로 `# ax: ignore[SHP003]` 로 꺼요. 설정은 pyproject 의 `[tool.ax.check]`.
 - **백엔드.** 계산은 Array API 표준(`x.__array_namespace__()`) 한 벌로 하고, 백엔드 파일에는 표준 밖 차이(dtype 대응, 난수, `out=` 제자리 쓰기, Metal f64 오류)만 둬요. NumPy 가 기준이고 MLX(Metal), CuPy(CUDA) 순서로 붙여요.
+  - dtype 은 이름 문자열(`"f32"`)로만 주고받아요. 결과 dtype 은 `dtype.py` 가 정하고, `backend.finish(x, dtype)` 가 그 dtype 의 배열로 맞춰요 (argmax 는 NumPy i64, MLX uint32).
+  - 합은 `xp.sum` 대신 `backend.sum` 이에요. bf16 은 256 + 1 = 256 이라 NumPy 에서 1 을 1000번 더하면 256 이 나와요. 16비트 실수는 f32 로 더하고 마지막에 반올림해요.
+  - NumPy 와 주고받을 때는 항상 복사해요. 난수는 정수 key 를 받아 f32 로 줘요.
 
 **공개 이름**
 
@@ -621,7 +624,7 @@ src/axon/
 │   ├── _probes.py            # [생성] 타입 검사용
 │   ├── autodiff.py           # 노드 기록, 역전파, grad, value_and_grad
 │   ├── rng.py                # seed 스코프
-│   └── backend/  __init__.py  _numpy.py  _mlx.py  _cupy.py
+│   └── backend/  _base.py  _numpy.py  _mlx.py  _cupy.py  _load.py  _backend_of.py
 ├── net/                      # linear.py  relu.py  layer_norm.py ...  init/he.py ...
 ├── optim/                    # _base.py  sgd.py  adam.py  adamw.py  sched/
 ├── data.py                   # Loader
@@ -666,6 +669,9 @@ examples/
 - Fn 후보 기능: freeze, share(가중치 공유), replace, to·astype(장치·dtype 이동), recompute, compile.
 - 난수 상태를 체크포인트에 넣는 키워드 (`rng=True` 같은 것).
 - `data.Loader` 의 멀티프로세스 워커, 복사 없는 경로(DLPack, Arrow), 메모리보다 큰 데이터.
+- 사용자가 백엔드와 장치를 고르는 방법. 지금은 내부 함수 `load("mlx")` 까지만 있어요.
+- 갱신의 `out=` 제자리 쓰기와 텐서 불변이 부딪히는 경우: `W0 = model.W` 를 들고 있으면 갱신 뒤 `W0` 도 바뀌어요.
+- MLX 의 `take` 는 범위를 벗어난 번호에 오류를 내지 않아요. `Take` 에서 검사할지.
 - mixed precision(bf16 계산 + f32 마스터 가중치), 기울기 누적.
 - 그래프 그리기의 역전파 그래프(`p.backward()`)와 터미널 텍스트 출력.
 - MLX 를 실제 Metal 에서, CuPy 를 실제 GPU 에서 돌려보기 (지금은 Linux CPU 빌드로만 확인).
