@@ -14,10 +14,17 @@ MODULES = [
     "axon._core.rng",
     "axon._core.backend",
     "axon.net",
+    "axon.net.init",
     "axon.optim",
     "axon.optim.sched",
     "axon.data",
     "axon.io",
+    "axon.testing",
+    "axon.testing.check_grad",
+    "axon.net.affine",
+    "axon.net.linear",
+    "axon.optim.adamw",
+    "axon.optim.sched.warmup_cosine",
     "axon.tools.__main__",
 ]
 
