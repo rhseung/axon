@@ -15,7 +15,9 @@
                 └─ bf16 ─┘
 
 - 약한 Python 숫자: 종류가 텐서 이하면 텐서 dtype 을 따라요 (`x + 1.0`, `i + 1`).
-  둘 다 Python 숫자면 여기까지 오지 않고 Python 이 계산해요.
+  넘으면 숫자를 기본 dtype(int 는 i64, float 는 f32)으로 보고 승격해요.
+  그래서 `bool_ + 1 -> i64`, `bool_ + 1.0 -> f32` 이고 `i64 + 1.5` 는 오류예요.
+  둘 다 약하면 결과도 약해요 (약하다는 표시는 Tensor 가 들고 있어서 여기엔 없어요).
 - `i64 / i64 -> f32` 와 `bool_ - bool_` 오류는 승격이 아니라 연산의 성질이라 `Div`, `Sub` 에 둬요.
 - bf16 은 ml-dtypes 로 세 백엔드에서 같은 이름. Metal 에서 f64 는 몰래 CPU 로 돌리지 않고 오류.
 """
@@ -80,18 +82,14 @@ def promote(a: type[DType], b: type[DType]) -> type[DType]:
     # 만나는 곳이 없는 건 정수와 실수뿐이에요
     to = a if a.kind == "float" else b
     raise TypeError(
-        f"{a.name} 와 {b.name} 텐서는 섞을 수 없어요. "
-        f"정수 텐서를 먼저 바꿔 주세요: .astype({to.name})"
+        f"{a.name} 와 {b.name} 는 섞을 수 없어요. 정수 텐서를 먼저 바꿔 주세요: .astype({to.name})"
     )
 
 
 def promote_scalar(a: type[DType], number: bool | int | float) -> type[DType]:
-    """텐서와 Python 숫자를 섞은 결과 dtype: 숫자의 종류가 텐서 이하면 텐서 dtype 그대로."""
+    """텐서와 Python 숫자를 섞은 결과 dtype. 숫자의 종류가 텐서 이하면 텐서 dtype 그대로."""
     # Python 에서 bool 은 int 의 하위 클래스라 먼저 봐요
-    kind = "bool" if isinstance(number, bool) else "int" if isinstance(number, int) else "float"
-    if KINDS.index(kind) <= KINDS.index(a.kind):
+    b = bool_ if isinstance(number, bool) else i64 if isinstance(number, int) else f32
+    if KINDS.index(b.kind) <= KINDS.index(a.kind):
         return a
-    to = i64 if kind == "int" else f32
-    raise TypeError(
-        f"{a.name} 텐서와 {number!r} 은 섞을 수 없어요. 텐서를 먼저 바꿔 주세요: .astype({to.name})"
-    )
+    return promote(a, b)

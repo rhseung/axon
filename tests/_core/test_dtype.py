@@ -76,10 +76,12 @@ def test_scalar_follows_tensor(dtype: DT, number: float) -> None:
     assert promote_scalar(dtype, number) is dtype
 
 
-@pytest.mark.parametrize(
-    ("dtype", "number", "to"),
-    [(i64, 1.5, f32), (i32, 1.0, f32), (bool_, 1, i64), (bool_, 1.0, f32)],
-)
-def test_scalar_of_higher_kind_is_an_error(dtype: DT, number: float, to: DT) -> None:
-    with pytest.raises(TypeError, match=rf"astype\({to.name}\)"):
-        promote_scalar(dtype, number)
+@pytest.mark.parametrize(("number", "expected"), [(True, bool_), (1, i64), (1.0, f32)])
+def test_bool_tensor_counts_as_zero_and_one(number: float, expected: DT) -> None:
+    assert promote_scalar(bool_, number) is expected
+
+
+@pytest.mark.parametrize("dtype", [i32, i64])
+def test_int_tensor_and_float_scalar_do_not_mix(dtype: DT) -> None:
+    with pytest.raises(TypeError, match=r"astype\(f32\)"):
+        promote_scalar(dtype, 1.5)
