@@ -17,6 +17,16 @@
 - 구현하면서 새로 정한 건 그 코드와 같은 커밋으로 `docs/design.md` 에도 적어요.
 - claude.ai 의 설계 문서(https://claude.ai/artifact/SocvT5whdK27Z8iUaQMcgd)는 옮기기 전 사본이에요.
 
+## 커밋과 PR
+
+- main 에 바로 푸시하지 않아요. 문서 한 줄도 브랜치를 만들어 PR 로 올려요. 머지는 사용자가 해요.
+- 머지는 스쿼시만 해요. main 의 커밋 하나가 PR 하나예요.
+- PR 제목과 커밋 메시지는 Conventional Commits 형식이고 영어로 써요: `type(scope): summary`.
+  - type: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `style`, `perf`, `ci`, `build`. 호환을 깨면 `feat!:`.
+  - scope 는 선택이고 고친 곳의 이름이에요: `dtype`, `tensor`, `ops`, `autodiff`, `net`, `optim`, `data`, `tools`, `design`.
+  - summary 는 소문자로 시작하는 명령형이고 마침표를 찍지 않아요: `feat(dtype): add promotion table`.
+- 스쿼시 커밋의 제목은 PR 제목 그대로예요. 본문은 PR 설명이고, 한국어로 써도 돼요.
+
 ## 툴체인
 
 - Python 3.14, uv 만 써요. 명령은 전부 `uv run ...`.
