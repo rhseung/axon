@@ -12,8 +12,10 @@
 
 ## 설계 문서
 
-모든 결정의 기록: https://claude.ai/artifact/SocvT5whdK27Z8iUaQMcgd
-코드와 문서가 다르면 문서를 확인하고, 새로 정한 건 문서에도 남겨요.
+모든 결정의 기록은 [`docs/design.md`](docs/design.md) 예요. 이 파일이 기준이에요.
+- 코드와 문서가 다르면 문서를 확인하고, 사용자에게 어느 쪽이 맞는지 물어요.
+- 구현하면서 새로 정한 건 그 코드와 같은 커밋으로 `docs/design.md` 에도 적어요.
+- claude.ai 의 설계 문서(https://claude.ai/artifact/SocvT5whdK27Z8iUaQMcgd)는 옮기기 전 사본이에요.
 
 ## 툴체인
 
