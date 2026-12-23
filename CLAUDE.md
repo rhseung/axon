@@ -1,0 +1,33 @@
+# axon
+
+밑바닥부터 만드는 Python 딥러닝 프레임워크. 목표는 프레임워크 내부를 깊이 이해하는 것이고, 그 위에서 여러 아키텍처를 직접 구현해요.
+
+## 대화
+
+- 한국어, 존댓말("~해요"), 짧고 직접적으로.
+- 결정은 사용자가 해요. 큰 방향은 추천과 함께 물어보고, 정해진 걸 다시 뒤집지 않아요.
+- 다른 프레임워크를 모범으로 인용하지 않아요. 처음부터 만든다면 어떻게 할지로 판단해요.
+- 날짜가 붙은 일정은 만들지 않아요. 순서만.
+
+## 설계 문서
+
+모든 결정의 기록: https://claude.ai/artifact/SocvT5whdK27Z8iUaQMcgd
+코드와 문서가 다르면 문서를 확인하고, 새로 정한 건 문서에도 남겨요.
+
+## 툴체인
+
+- Python 3.14, uv 만 써요. 명령은 전부 `uv run ...`.
+- `uv run ruff format` / `uv run ruff check` / `uv run ty check` / `uv run pytest`
+- 타입 검사는 ty (mypy, pyright 아님). `invalid-type-form` 만 꺼요.
+
+## 코드 규칙
+
+- 파일 하나에 클래스나 공개 함수 하나. 처음부터 나눠요. 파일 이름은 그 이름의 snake_case.
+- 공개 API: 맨 이름(`axon`)은 Tensor, Fn, dtype, dims, 변환(grad, value_and_grad), save/load 정도. 모듈은 `net`, `optim`(+`optim.sched`), `data`. 텐서 하나에 하는 수학은 Tensor 메서드.
+- 레이어·활성화·손실은 대문자 클래스(`net.ReLU()`). 소문자 함수나 미리 만든 인스턴스는 없어요.
+- 모드나 상태를 메서드로 켜고 끄지 않아요. 환경이 다른 구간은 컨텍스트 매니저(`with model.train():`, `with ax.seed(0):`).
+- 설정 옵션은 `*` 뒤 키워드 전용, 타입 명시. `**kwargs` 금지.
+- 공개 API 는 shape 타입(`Tensor[f32, B, T]`)을 달아요. 맨 `Tensor` 는 쓰지 않아요.
+- 텐서는 불변(`+=` 없음), 모델(Fn)은 바뀌는 그릇(`model.update(...)`).
+- 프리미티브는 `_core/ops/` 의 Op 클래스만 손으로 쓰고, 칸·메서드·probe 는 `scripts/gen_prims.py` 가 생성해요. 생성 영역은 손으로 고치지 않아요.
+- 계산은 Array API 표준(`x.__array_namespace__()`)으로. 백엔드 파일에는 표준 밖 차이만.
