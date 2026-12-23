@@ -18,9 +18,10 @@
 ## 툴체인
 
 - Python 3.14, uv 만 써요. 명령은 전부 `uv run ...`.
-- `uv run ruff format` / `uv run ruff check` / `uv run ty check` / `uv run pytest`
+- `uv run ruff format` / `uv run ruff check` / `uv run ax check` / `uv run pytest`
 - 타입 검사는 ty (mypy, pyright 아님). `invalid-type-form` 만 꺼요.
-- shape 검사는 우리 도구가 맡아요: `uv run ax check` (CI 필수), 에디터에서는 `ax server` (LSP). axon 과 항상 같이 설치돼요.
+- `ax check` 는 `ty check` 를 돌리고 축 계산 자리(`4 * C`, `C // N`)의 ty 오류만 걸러낸 뒤 shape 검사를 더해요 (CI 필수). `ty check` 를 따로 돌리지 않아요.
+- 에디터는 ty 확장을 그대로 쓰고 `ty.path` 를 `ax-ty` 로 맞춰요. `ax server` 가 ty server 앞에 서서 Tensor 의 inlay hint·hover 를 실제 shape 로 바꾸고, 나머지는 ty 답 그대로예요. axon 과 항상 같이 설치돼요.
 
 ## 코드 규칙
 
@@ -30,7 +31,7 @@
 - 모드나 상태를 메서드로 켜고 끄지 않아요. 환경이 다른 구간은 컨텍스트 매니저(`with model.train():`, `with ax.seed(0):`).
 - 설정 옵션은 `*` 뒤 키워드 전용, 타입 명시. `**kwargs` 금지.
 - 공개 API 는 shape 타입(`Tensor[f32, B, T]`)을 달아요. 맨 `Tensor` 는 쓰지 않아요.
-- 축은 타입 매개변수예요. `[]` 는 shape, `()` 는 설정: `class Attention[C, N, K = C // N](ax.Fn)`, `GPT2[768, 12](layers=12)`, 호출마다 바뀌는 축은 `forward[B, T]`. 축 계산 줄(`C // N`, `4 * C`)만 `# ty: ignore`.
+- 축은 타입 매개변수예요. `[]` 는 shape, `()` 는 설정: `class Attention[C, N, K = C // N](ax.Fn)`, `GPT2[768, 12](layers=12)`, 호출마다 바뀌는 축은 `forward[B, T]`. 축 계산(`C // N`, `4 * C`)에 `# ty: ignore` 를 달지 않아요 (`ax check` 가 걸러요).
 - 레이어에 backward 를 직접 쓰려면 Fn 에서 `backward` 를 오버라이드해요. 안 하면 안쪽 연산으로 미분해요 (프리미티브와 같은 규칙).
 - backward 는 forward 인자 순서대로 기울기 하나씩을 튜플로 돌려줘요. 상수 인자(bool·정수 dtype, `x.detach()`, 미분 대상과 이어지지 않은 값) 자리는 `None`. 파라미터가 있는 레이어는 직접 미분할 계산을 W, b 도 인자로 받는 파라미터 없는 Fn(예: `Affine`)으로 빼고, 레이어는 그걸 부르기만 해요.
 - 텐서는 불변(`+=` 없음), 모델(Fn)은 바뀌는 그릇(`model.update(...)`).
