@@ -319,7 +319,7 @@ a = t.to_numpy()
 - 텐서는 불변이에요. `+=` 같은 제자리 연산은 막혀 있어요.
 - `bool(t)`, `if t:` 는 원소가 하나일 때만 돼요. Tensor 는 해시가 안 돼요.
 - NumPy 배열과 바로 섞으면 오류예요 (`__array_ufunc__ = None`). 조용히 바꾸면 dtype 과 장치를 놓쳐서예요.
-- Python 숫자는 들어오자마자 약한 0차원 Tensor 가 돼요. 그래서 프리미티브는 Tensor 끼리 한 경우만 구현해요.
+- Python 숫자는 들어오자마자 0차원 Tensor 가 돼요. 그래서 프리미티브는 Tensor 끼리 한 경우만 구현해요. 약한 숫자 규칙은 이때 바로 적용해서 dtype 을 정해요 (`f16` 텐서 `+ 1.0` 의 1.0 은 `f16`). Tensor 가 "약하다" 는 표시를 들고 다닐 필요가 없어요. 정수가 그 dtype 에 안 담기면 `OverflowError` 예요 (`i32` 텐서 `+ 2**31`).
 
 Python 리스트도 짝이 맞는 이름으로 주고받아요: `Tensor.from_list([[1, 2], [3, 4]], i64)`, `t.to_list()`. 0차원 텐서는 리스트가 아니라 `.item()` 으로 꺼내요. 실수로 정수나 bool 텐서를 만들면 오류예요 (`from_list([1.7], i64)`). 말없이 소수점을 버리지 않고, 버리려면 `astype(i64)` 로 드러나게 써요. 정수로 실수 텐서를 만드는 건 돼요. `from_numpy` 와 `from_list` 는 지금 NumPy 백엔드에 만들어요 (백엔드 고르기는 열린 항목).
 
@@ -348,6 +348,7 @@ class Exp[*S](Op[Tensor[f32, *S], Tensor[f32, *S]]):
     def backward(self, g: Tensor[f32, *S], /) -> tuple[Tensor[f32, *S]]: ...  # g · y
 ```
 
+- Tensor 와 Op 는 서로를 써서 바로 import 하면 원이 돼요. tensor.py 에는 연산마다 빈 칸(`add = Primitive()`)만 두고, `ops/__init__.py` 가 `tensor.add.op = Add` 로 끼워요.
 - `scripts/gen_prims.py` 가 Op 를 읽어 연산 칸, Tensor 메서드, 축 이름 broadcasting 오버로드, 타입 검사용 probe(`_core/_probes.py`)를 생성해요. 생성 영역은 손으로 고치지 않아요.
 - backward 를 쓰지 않은 Op 는 합성 연산이에요. 엔진이 안쪽 연산을 따라 미분해요 (mean, var, softmax).
 - 출력 dtype 이 bool 이나 정수인 연산은 엔진이 자동으로 상수로 다뤄요. 따로 표시하지 않아요.
@@ -661,6 +662,7 @@ src/axon/
 ├── __init__.py               # 맨 이름만 다시 내보내요
 ├── _core/                    # 속. 사용자는 import 하지 않아요
 │   ├── dtype.py  shape.py  tensor.py  fn.py  op.py
+│   ├── primitive.py              # Op 를 끼우는 칸
 │   ├── binding.py  exact.py      # Fn 이 축을 묶고 파생 축을 계산하는 곳
 │   ├── ops/                  # 프리미티브 하나에 파일 하나 (손으로 쓰는 곳)
 │   ├── _probes.py            # [생성] 타입 검사용
@@ -678,7 +680,7 @@ tests/                        # src 와 같은 모양
 examples/
 ```
 
-의존 방향은 `dtype ← shape ← tensor ← binding ← fn ← ops ← autodiff ← net, optim, io, data ← axon/__init__` 한 방향이고, 테스트로 지켜요.
+의존 방향은 `dtype ← shape ← op ← primitive ← tensor ← binding ← fn ← ops ← autodiff ← net, optim, io, data ← axon/__init__` 한 방향이고, 테스트로 지켜요.
 
 ## 구현 순서
 
@@ -687,8 +689,8 @@ examples/
 1. **Tensor, dtype, 축 코어.** dtype 표와 승격, NumPy 백엔드, `Axis` 와 `Shape`, Tensor 감싸기, 연산자, 이름으로 축 맞추기.
 2. **Fn 호출과 Add.** 축 크기 묶기(호출 축의 기본값 `S = T` 포함), 입력·출력 검사, 이름 없는 축에 이름 붙이기. 프리미티브는 `Add` 하나.
 3. **shape 추론 엔진 (최소판).** AST 를 따라가는 정적 추론, ty 앞에 서는 `ax server` 와 `ax-ty`, ty 결과를 거르는 `ax check`. `a + b` 와 Fn 경계만 (축 기본값 `S = T`, `K = C // N` 읽기 포함). 축 규칙은 실행할 때와 같은 `shape.py` 를 써요. ty 버전을 고정하고, 실제 VS Code 창에서 `ty.path` 로 붙여 확인해요. 이 뒤로는 프리미티브를 하나 쓸 때마다 추론 규칙도 같이 써요.
-4. **1단계 프리미티브 본문.** sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward 와 `gen_prims.py`.
-5. **자동미분 엔진.** 노드 기록, 위상 정렬, broadcast 축 합치기, `grad`, `value_and_grad`, `check_grad`.
+4. **1단계 프리미티브 본문.** sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward 와 `gen_prims.py`. 지금 `+` 의 오버로드는 dtype 이 같고 앞 축이 하나 빠진 경우까지만 손으로 썼어요. bool 이나 다른 비트 수와 섞기, 축이 둘 이상 빠진 경우, `One` 은 실행은 되지만 ty 가 오류를 내니 여기서 생성해요. bool 텐서 + Python 숫자도 결과 dtype 이 ty 에는 `bool_` 로 보여요.
+5. **자동미분 엔진.** 노드 기록, 위상 정렬, broadcast 축 합치기, 승격된 입력의 기울기를 원래 dtype 으로 되돌리기, `grad`, `value_and_grad`, `check_grad`.
 6. **Fn 나머지.** 파라미터 트리, `update`, `train()`, `copy`, 트리 `print`, `inspect`.
 7. **net 과 init.** Linear(안에 Affine), ReLU, Dropout, CrossEntropy, Identity 와 He, Xavier, Normal, Zeros, Ones, Orthogonal.
 8. **optimizer 와 데이터.** SGD, Adam, AdamW, 스케줄, `data.Loader`, `ax.seed`.

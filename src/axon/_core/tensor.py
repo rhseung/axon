@@ -9,20 +9,25 @@
   전체 비교는 `x.equal(y)`, `x.allclose(y)` -> bool. Tensor 는 해시가 안 돼요.
 - `bool(t)`, `if t:` 는 원소가 하나일 때만. 스칼라 결과는 0차원 Tensor, Python 값은 `.item()`
   으로만.
-- Python 숫자는 들어오자마자 약한 0차원 Tensor 가 돼요. 그래서 프리미티브는 Tensor 끼리만 구현해요.
+- Python 숫자는 들어오자마자 상대 텐서에 맞춘 dtype 의 0차원 Tensor 가 돼요. 그래서 프리미티브는
+  Tensor 끼리만 구현해요.
 - NumPy 와 바로 섞으면 오류 (`__array_ufunc__ = None`). 주고받기는
   `Tensor.from_numpy(a, f32)` / `t.to_numpy()`, `Tensor.from_list([[1, 2]], i64)` / `t.to_list()`.
 
-값 감싸기, NumPy·리스트와 주고받기, 출력만 있어요. 연산자는 아직 구현 전이에요. 같이 써요.
+연산자는 `+` 만 있어요. 나머지는 아직 구현 전이에요.
 """
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Never, overload
 
 import numpy as np
 
 from axon._core.backend import Array, backend_of, load
-from axon._core.dtype import DType
+from axon._core.dtype import DType, promote_scalar
+from axon._core.primitive import Primitive
 from axon._core.shape import Shape
+
+# 연산 칸. 연산이 늘어나면 gen_prims.py 가 만들어요
+add = Primitive()
 
 
 class Tensor[DT: DType, *S]:
@@ -82,6 +87,36 @@ class Tensor[DT: DType, *S]:
         if self._shape.size != 1:
             raise ValueError(f"원소가 하나일 때만 참·거짓을 알 수 있어요: {self._title()}")
         return bool(self.item())
+
+    @overload
+    def __add__(self, other: Tensor[DT, *S] | float, /) -> Tensor[DT, *S]: ...
+    @overload  # 오른쪽에 앞 축이 없어요: (B, K) + (K,)
+    def __add__[A, *R](self: Tensor[DT, A, *R], other: Tensor[DT, *R], /) -> Tensor[DT, A, *R]: ...
+    @overload  # 왼쪽에 앞 축이 없어요: (K,) + (B, K)
+    def __add__[A, *R](self: Tensor[DT, *R], other: Tensor[DT, A, *R], /) -> Tensor[DT, A, *R]: ...
+    def __add__(self, other: Any, /) -> Any:
+        other = self._lift(other)
+        return other if other is NotImplemented else add(self, other)
+
+    def __radd__(self, other: float, /) -> Tensor[DT, *S]:
+        other: Any = self._lift(other)
+        return other if other is NotImplemented else add(other, self)
+
+    def __iadd__(self, other: Never, /) -> Never:
+        # 없으면 파이썬이 x = x + y 로 바꿔 읽어서, 제자리에서 바뀐 것처럼 보여요
+        raise TypeError("텐서는 바뀌지 않아요. x += y 대신 x = x + y 로 쓰세요")
+
+    def _lift(self, other: object) -> Any:
+        """연산자의 상대를 Tensor 로 맞춰요. Tensor 도 Python 숫자도 아니면 NotImplemented."""
+        if isinstance(other, Tensor):
+            return other
+        if not isinstance(other, (bool, int, float)):
+            return NotImplemented
+        dtype = promote_scalar(self._dtype, other)
+        if dtype.kind == "int" and not -(2**dtype.digits) <= other < 2**dtype.digits:
+            raise OverflowError(f"{other} 은(는) {dtype.name} 에 담을 수 없어요")
+        data = backend_of(self._data).from_numpy(np.asarray(other), dtype.name)
+        return Tensor(data, dtype, Shape())
 
     def __repr__(self) -> str:
         values = np.array2string(self.to_numpy(), separator=", ", precision=4)
