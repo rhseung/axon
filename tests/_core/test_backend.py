@@ -46,9 +46,9 @@ def test_backend_of(backend: Backend) -> None:
     assert backend_of(backend.from_numpy(np.ones(2), "f32")) is backend
 
 
-def test_finish_makes_zero_dim_array(backend: Backend) -> None:
+def test_cast_makes_zero_dim_array(backend: Backend) -> None:
     x = backend.from_numpy(np.array([1.0, 3.0, 2.0]), "f32")
-    position = backend.finish(backend.xp.argmax(x), "i64")
+    position = backend.cast(backend.xp.argmax(x), "i64")
     assert type(position) is type(x)  # NumPy 스칼라가 아니라 배열
     assert position.shape == ()
     assert backend.dtype_name(position) == "i64"
@@ -106,7 +106,7 @@ def test_standard_functions(backend: Backend, name: str, dtype: DTypeName) -> No
     b = np.array([[1.0, 2.0, 0.5], [1.5, 2.0, 1.0]])
     f = STANDARD[name]
     y = f(backend.xp, backend.from_numpy(a, dtype), backend.from_numpy(b, dtype))
-    y = backend.finish(y, dtype)
+    y = backend.cast(y, dtype)
     assert backend.dtype_name(y) == dtype
     tolerance = {"f16": 2e-3, "bf16": 2e-2, "f32": 1e-6, "f64": 1e-12}[dtype]
     actual = backend.to_numpy(y).astype(np.float64)
@@ -161,7 +161,7 @@ def test_f64_on_metal_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(TypeError, match="f64"):
         backend.from_numpy(np.ones(2), "f64")
     with pytest.raises(TypeError, match="f64"):
-        backend.finish(backend.from_numpy(np.ones(2), "f32"), "f64")
+        backend.cast(backend.from_numpy(np.ones(2), "f32"), "f64")
 
 
 def test_load_errors() -> None:

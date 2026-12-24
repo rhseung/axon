@@ -38,7 +38,7 @@ class Backend[A: Array](ABC):
                 return name
         raise TypeError(f"axon 에 없는 dtype 이에요: {x.dtype}")
 
-    def finish(self, x: A, dtype: DTypeName) -> A:
+    def cast(self, x: A, dtype: DTypeName) -> A:
         """계산 결과를 우리가 정한 dtype 의 배열로 맞춰요.
 
         같은 표준 함수도 결과 dtype 이 달라요 (argmax 는 NumPy i64, MLX uint32).
@@ -63,8 +63,8 @@ class Backend[A: Array](ABC):
         - 정수는 결과 dtype 으로 먼저 올려야 더하는 도중에 넘치지 않아요.
         """
         wide: DTypeName = "f32" if dtype in ("f16", "bf16") else dtype
-        total = self.xp.sum(self.finish(x, wide), axis=axis, keepdims=keepdims)
-        return self.finish(total, dtype)
+        total = self.xp.sum(self.cast(x, wide), axis=axis, keepdims=keepdims)
+        return self.cast(total, dtype)
 
     @abstractmethod
     def from_numpy(self, a: np.ndarray, dtype: DTypeName) -> A:
