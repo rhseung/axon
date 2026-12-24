@@ -1,0 +1,235 @@
+"""Fn 을 지날 때 축 이름이 붙고 이어지는지, 힌트와 다른 입력·출력이 걸리는지 봐요."""
+
+from typing import Any
+
+import numpy as np
+import pytest
+
+import axon as ax
+from axon import DType, Shape, Tensor, f32, i64
+from axon._core.shape import Axis, ShapeError
+
+
+def zeros(*shape: int, dtype: type[DType] = f32) -> Tensor[Any, *tuple[Any, ...]]:
+    """축에 Axis 를 넘기면 이름이 있고, 숫자를 넘기면 없어요."""
+    return Tensor.from_numpy(np.zeros(shape, dtype=np.bool_), dtype)._renamed(Shape(shape))
+
+
+# 부르는 쪽의 축. Fn 안의 이름(B, D)과 일부러 다르게 지었어요
+N = Axis("N", 8)
+F = Axis("F", 784)
+
+
+class Same[D](ax.Fn):
+    def forward[B](self, x: Tensor[f32, B, D]) -> Tensor[f32, B, D]:
+        self.seen = x.shape
+        return x
+
+
+class Pointwise(ax.Fn):
+    def forward[*S](self, x: Tensor[f32, *S], y: Tensor[f32, *S]) -> Tensor[f32, *S]:
+        self.seen = Shape(S), y.shape
+        return x
+
+
+class Heads[C, N, K = C // N](ax.Fn):  # ty: ignore[unsupported-operator]
+    def __init__(self, *, layers: int = 1) -> None:
+        self.sizes = (C, N, K)
+        self.layers = layers
+
+
+# 크기 묶기
+
+
+def test_sizes_make_a_subclass() -> None:
+    sized = Same[784]
+    assert sized.__name__ == "Same[D=784]"
+    assert issubclass(sized, Same)
+    assert Same[784] is sized
+    assert Same[785] is not sized
+
+
+def test_caller_axis_keeps_its_name() -> None:
+    assert Same[Axis("C", 784)].__name__ == "Same[C=784]"
+    assert Same[Axis("C", 784)] is not Same[784]  # 크기만 보는 캐시면 같은 클래스가 돼요
+
+
+def test_derived_axis() -> None:
+    model = Heads[768, 12](layers=3)
+    assert repr(model.sizes) == "(C=768, N=12, K=64)"
+    assert model.layers == 3
+    assert Heads[768, 12, 32].__name__ == "Heads[C=768, N=12, K=32]"
+
+
+def test_derived_axis_must_divide() -> None:
+    class Scaled[C, F = 2 * C // 3](ax.Fn): ...  # ty: ignore[unsupported-operator]
+
+    assert Scaled[6].__name__ == "Scaled[C=6, F=4]"
+    with pytest.raises(ShapeError, match=r"F 축.*8 은\(는\) 3 .*C=4"):
+        Scaled[4]
+    with pytest.raises(ShapeError, match=r"K 축.*768 은\(는\) 10 .*C=768, N=10"):
+        Heads[768, 10]
+
+
+def test_wrong_sizes() -> None:
+    with pytest.raises(ShapeError, match="N 축의 크기"):
+        Heads[768]  # ty: ignore[invalid-type-arguments]
+    with pytest.raises(ShapeError, match="1개인데 2개"):
+        Same[1, 2]  # ty: ignore[invalid-type-arguments]
+    with pytest.raises(TypeError, match="정수"):
+        Same["784"]
+    with pytest.raises(ShapeError, match=r"Heads\[C, N, K\]"):
+        Heads()
+
+
+def test_axes_pass_down_and_through_inheritance() -> None:
+    class Outer[C, F = 4 * C](ax.Fn):  # ty: ignore[unsupported-operator]
+        def __init__(self) -> None:
+            self.inner = Same[F]()
+
+    class Wide[C](Same[C]):
+        def __init__(self) -> None:
+            super().__init__()
+            self.size = C
+
+    class Fixed(Same[8]): ...
+
+    assert type(Outer[8]().inner).__name__ == "Same[F=32]"
+    for model in (Wide[8](), Fixed()):
+        assert isinstance(model, Same)
+        model(zeros(2, 8))
+        assert repr(model.seen)[:4] == "(B=2"
+        with pytest.raises(ShapeError):
+            model(zeros(2, 9))
+
+
+# 호출
+
+
+def test_unnamed_input_gets_names() -> None:
+    model = Same[784]()
+    x = zeros(32, 784)
+    y = model(x)
+    assert repr(model.seen) == repr(y.shape) == "(B=32, D=784)"
+    assert repr(x.shape) == "(32, 784)"  # 넘긴 텐서는 그대로예요
+    assert repr(model(x=x).shape) == "(B=32, D=784)"
+
+
+def test_named_input_keeps_the_callers_name() -> None:
+    model = Same[784]()
+    assert repr(model(zeros(N, Axis("D", 784))).shape) == "(N=8, D=784)"
+
+
+def test_same_size_with_another_name() -> None:
+    with pytest.raises(ShapeError, match="D=784 자리에 F=784"):
+        Same[784]()(zeros(32, F))
+
+
+def test_wrong_input() -> None:
+    model = Same[784]()
+    with pytest.raises(ShapeError) as error:
+        model(zeros(32, 100))
+    for part in (
+        "Same[D=784] 입력 x",
+        "D=784 자리에 100",
+        "Tensor[f32, B, D] ← Tensor[f32, 32, 100]",
+    ):
+        assert part in str(error.value)
+    with pytest.raises(ShapeError, match="축 개수"):
+        model(zeros(784))
+    with pytest.raises(TypeError, match="f32 자리에 i64"):
+        model(zeros(32, 784, dtype=i64))
+    with pytest.raises(TypeError, match="Tensor 자리에 ndarray"):
+        model(np.zeros((32, 784)))  # ty: ignore[invalid-argument-type]
+
+
+def test_wrong_output() -> None:
+    class Bad[D](ax.Fn):
+        def forward[B](self, x: Tensor[f32, B, D]) -> Tensor[f32, B, D]:
+            return zeros(int(x.shape[0]), 3)
+
+    with pytest.raises(ShapeError, match="출력: D=4 자리에 3"):
+        Bad[4]()(zeros(2, 4))
+
+
+def test_axis_must_agree_between_inputs() -> None:
+    class Pair(ax.Fn):
+        def forward[B, K](self, z: Tensor[f32, B, K], y: Tensor[i64, B]) -> Tensor[i64, B]:
+            return y
+
+    assert repr(Pair()(zeros(N, 10), zeros(8, dtype=i64)).shape) == "(N=8,)"
+    with pytest.raises(ShapeError, match="입력 y: N=8 자리에 9"):
+        Pair()(zeros(N, 10), zeros(9, dtype=i64))
+
+
+def test_name_does_not_depend_on_argument_order() -> None:
+    class Pair(ax.Fn):
+        def forward[B](self, x: Tensor[f32, B], y: Tensor[f32, B]) -> Tensor[f32, B]:
+            return x
+
+    assert repr(Pair()(zeros(8), zeros(N)).shape) == "(N=8,)"
+    assert repr(Pair()(zeros(N), zeros(8)).shape) == "(N=8,)"
+
+
+def test_default_makes_another_axis_of_the_same_size() -> None:
+    class Attention(ax.Fn):
+        def forward[B, T, S = T](self, x: Tensor[f32, B, T]) -> Tensor[f32, B, S]:
+            self.seen = (B, T, S)
+            return zeros(B, S)  # ty: ignore[invalid-argument-type]
+
+    model = Attention()
+    assert repr(model(zeros(8, 8)).shape) == "(B=8, S=8)"
+    assert repr(model.seen) == "(B=8, T=8, S=8)"
+    model(zeros(2, 5))  # 앞 호출의 크기가 남아 있으면 안 돼요
+    assert repr(model.seen) == "(B=2, T=5, S=5)"
+
+
+def test_floor_division_in_the_body() -> None:
+    class Half(ax.Fn):
+        def forward[T](self, x: Tensor[f32, T]) -> Tensor[f32, T]:
+            self.half = T // 2  # ty: ignore[unsupported-operator]
+            return x
+
+    model = Half()
+    model(zeros(5))
+    assert model.half == 2
+
+
+def test_star_takes_any_axes() -> None:
+    model = Pointwise()
+    y = model(zeros(N, 3), zeros(8, 3))
+    assert repr(y.shape) == "(N=8, 3)"  # *S 에는 붙일 이름이 없어요
+    assert repr(model.seen) == "((N=8, 3), (N=8, 3))"
+    assert repr(model(zeros(), zeros()).shape) == "()"
+    for wrong in [(3, 2), (2,), (2, 3, 1)]:
+        with pytest.raises(ShapeError):
+            model(zeros(2, 3), zeros(*wrong))
+
+
+def test_star_between_axes() -> None:
+    class Last[C](ax.Fn):
+        def forward[B, *S](self, x: Tensor[f32, B, *S, C]) -> Tensor[f32, B, *S, C]:
+            return x
+
+    assert repr(Last[4]()(zeros(2, 3, 5, 4)).shape) == "(B=2, 3, 5, C=4)"
+    assert repr(Last[4]()(zeros(2, 4)).shape) == "(B=2, C=4)"
+    with pytest.raises(ShapeError, match="축 개수"):
+        Last[4]()(zeros(4))
+
+
+def test_dtype_parameter() -> None:
+    class AnyType(ax.Fn):
+        def forward[D: DType, B](self, x: Tensor[D, B], y: Tensor[D, B]) -> Tensor[D, B]:
+            return x
+
+    assert AnyType()(zeros(2, dtype=i64), zeros(2, dtype=i64)).dtype is i64
+    with pytest.raises(TypeError, match="i64 자리에 f32"):
+        AnyType()(zeros(2, dtype=i64), zeros(2))
+
+
+def test_axis_math_does_not_go_in_hints() -> None:
+    class Bad(ax.Fn):
+        def forward[T](self, x: Tensor[f32, 2 * T]) -> None: ...  # ty: ignore[unsupported-operator]
+
+    with pytest.raises(ShapeError, match="기본값으로"):
+        Bad()(zeros(4))
