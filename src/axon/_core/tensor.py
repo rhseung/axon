@@ -1,8 +1,9 @@
 """Tensor 와 연산자 dunder. 프리미티브 칸·메서드는 scripts/gen_prims.py 가 생성 영역에 써요.
 
 - 타입: `Tensor[DT, *S]`. dtype 이 첫 인자, 나머지가 축 (`Tensor[f32, B, T, C]`).
-- 실행 중에는 `axes` 를 들고 다녀요: 축마다 Axis(이름, 크기), 이름 없는 원본 데이터는 None.
+- 축 이름은 `x.shape` 에 있어요: 축마다 Axis(이름 붙은 정수), 이름 없는 원본 데이터는 int.
   `x.sum(T)` 는 여기서 이름으로 위치를 찾아요 (축과 shape 규칙은 shape.py).
+- 출력은 `Tensor[f32, B=32, D=784]` 다음 줄에 값.
 - 불변이에요. `+=` 같은 제자리 연산은 막아요.
 - 연산자: `+ - * / ** @`, 단항 `-`, 비교 `== != < <= > >=` 는 원소별 bool 마스크.
   전체 비교는 `x.equal(y)`, `x.allclose(y)` -> bool. Tensor 는 해시가 안 돼요.

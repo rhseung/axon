@@ -5,11 +5,87 @@
 - 파생 축(`F = 4 * C`, `K = C // N`)은 클래스 머리의 기본값으로 계산해요.
   나누어떨어지지 않으면 ShapeError.
 - `forward[B, T]` 의 축은 호출할 때 입력 텐서의 축에 묶여요 (부른 쪽 이름이 이어져요).
-- Axis 는 이름과 크기를 같이 가져요. 축 찾기는 이름으로 하고, 같은 이름이 두 번이면 오류예요
-  (`softmax(T)` 가 `(B, N, T, T)` 에서). 위치(`-1`)는 허용.
+- Axis 는 이름이 붙은 정수예요. 이름 없는 축은 그냥 int 예요 (`Tensor.from_numpy` 의 결과).
+- 축 찾기는 이름으로 하고, 같은 이름이 두 번이면 오류예요 (`(C, C)` 가중치에서 `sum(C)`).
+  위치(`-1`)는 허용. 크기가 같은 다른 축은 `forward[B, T, S = T]` 처럼 이름을 나눠요.
 - 힌트에 이름이 있는 자리에 크기는 같고 이름이 다른 축이 오면 오류 (`Linear[C, C]` 에 F=16 축).
 - 이름 broadcasting: 오른쪽 끝부터 이름을 맞추고, 빈 자리와 크기 1 축(`One`)만 늘어나요.
 - Shape 는 tuple 하위 클래스. `shape[0]`, `shape[T]` 둘 다 되고, 원소 수는 `shape.size`.
 
-아직 구현 전이에요. 같이 써요.
+Axis 와 Shape 만 있어요. 크기 묶기와 broadcasting 은 아직 구현 전이에요. 같이 써요.
 """
+
+from math import prod
+from typing import Self, SupportsIndex, overload
+
+
+class ShapeError(ValueError): ...
+
+
+class Axis(int):
+    """`D=784`. 계산에는 정수 그대로 쓰여요 (`C // N`, `K**0.5`). 결과는 이름 없는 int 예요.
+
+    `==` 는 Axis 끼리면 이름과 크기를, 그냥 숫자와는 크기만 봐요. 그래서 `B == 32` 이고
+    `32 == T` 여도 `B == T` 는 아니에요. dict 나 캐시의 키로 쓸 때는 (이름, 크기) 를 넣어요.
+    """
+
+    name: str
+
+    def __new__(cls, name: str, size: int) -> Self:
+        self = super().__new__(cls, size)
+        self.name = name
+        return self
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, Axis) and self.name != other.name:
+            return False
+        return super().__eq__(other)
+
+    def __ne__(self, other: object) -> bool:
+        return not self == other  # int 에 __ne__ 가 따로 있어서, 안 쓰면 크기만 비교해요
+
+    __hash__ = int.__hash__  # __eq__ 를 쓰면 해시가 사라져요. 32 와 같으니 해시도 32 와 같아야 해요
+
+    def __getnewargs__(self) -> tuple[str, int]:  # ty: ignore[incompatible-method-override]
+        # int 의 것은 크기만 넘겨서 copy 와 pickle 이 이름을 못 받고 실패해요
+        return self.name, int(self)
+
+    def __repr__(self) -> str:
+        return f"{self.name}={int(self)}"
+
+
+class Shape(tuple[int, ...]):
+    """축마다 Axis 하나. 이름 없는 축은 int 예요."""
+
+    @property
+    def size(self) -> int:
+        return prod(self)
+
+    def position(self, axis: int) -> int:
+        """축이 몇 번째인지 0 이상의 번호로 돌려줘요. Axis 는 이름으로, int 는 위치로 찾아요."""
+        if not isinstance(axis, Axis):
+            if not -len(self) <= axis < len(self):
+                raise ShapeError(f"{self} 에는 {axis} 번째 축이 없어요")
+            return axis % len(self)
+        # tuple.index 는 == 로 찾아서 크기만 같은 이름 없는 축도 골라요
+        found = [i for i, a in enumerate(self) if isinstance(a, Axis) and a.name == axis.name]
+        if not found:
+            raise ShapeError(f"{self} 에는 {axis.name} 축이 없어요")
+        if len(found) > 1:
+            raise ShapeError(
+                f"{self} 에 {axis.name} 축이 {len(found)}번 있어요. "
+                "S = T 처럼 이름을 나누거나 위치로 골라 주세요 (예: -1)"
+            )
+        if self[found[0]] != axis:
+            raise ShapeError(f"{axis.name} 축의 크기가 달라요: {self} / {axis}")
+        return found[0]
+
+    @overload
+    def __getitem__(self, key: SupportsIndex, /) -> int: ...
+    @overload
+    def __getitem__(self, key: slice, /) -> Shape: ...
+    def __getitem__(self, key: SupportsIndex | slice, /) -> int | Shape:
+        if isinstance(key, slice):
+            return Shape(super().__getitem__(key))
+        # Axis 도 정수라 그대로 넘기면 `shape[T]` 가 T 의 크기 번째 축이 돼요
+        return super().__getitem__(self.position(key) if isinstance(key, Axis) else key)

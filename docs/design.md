@@ -122,14 +122,15 @@ from axon import Tensor, f32, i64, net
 class Attention[C, N, K = C // N](ax.Fn):  # K: 머리 하나의 폭
     def __init__(self) -> None:
         self.q, self.k, self.v = net.Linear[C, C](), net.Linear[C, C](), net.Linear[C, C]()
-        self.softmax = net.Softmax()
         self.o = net.Linear[C, C]()
 
-    def forward[B, T](self, x: Tensor[f32, B, T, C]) -> Tensor[f32, B, T, C]:
+    def forward[B, T, S = T](  # S: 보는 쪽 위치. 크기는 T 와 같고 축은 달라요
+        self, x: Tensor[f32, B, T, C]
+    ) -> Tensor[f32, B, T, C]:
         q: Tensor[f32, B, N, T, K] = self.q(x).reshape(B, T, N, K).transpose(T, N)
-        k: Tensor[f32, B, N, T, K] = self.k(x).reshape(B, T, N, K).transpose(T, N)
-        v: Tensor[f32, B, N, T, K] = self.v(x).reshape(B, T, N, K).transpose(T, N)
-        att = self.softmax(q @ k.transpose(T, K) / K**0.5)  # (B, N, T, T)
+        k: Tensor[f32, B, N, S, K] = self.k(x).reshape(B, S, N, K).transpose(S, N)
+        v: Tensor[f32, B, N, S, K] = self.v(x).reshape(B, S, N, K).transpose(S, N)
+        att = (q @ k.transpose(S, K) / K**0.5).softmax(S)  # (B, N, T, S)
         y: Tensor[f32, B, T, C] = (att @ v).transpose(N, T).reshape(B, T, C)
         return self.o(y)
 
@@ -169,9 +170,10 @@ class GPT[V, C, N](ax.Fn):  # V: 어휘 수
 model = GPT[50257, 768, 12](layers=12)  # [] 는 shape, () 는 설정
 ```
 
+- 어텐션은 묻는 위치 `T` 와 보는 위치 `S` 를 다른 축으로 적어요. `att` 가 `(B, N, T, S)` 라서 어느 쪽으로 softmax 하는지 이름으로 드러나고, `att @ v` 는 `S` 가 만나 사라져 `(B, N, T, K)` 예요.
 - `reshape` 처럼 결과 shape 를 타입으로 못 적는 연산은 받는 줄에 힌트를 달아요(`q: Tensor[...] = ...`). 그 줄부터 ty 가 다시 추적하고, 힌트가 실제 결과와 맞는지는 `ax check` 가 검사해요.
 - `GPT[50257, 768, 10]` 처럼 `C // N` 이 나누어떨어지지 않으면 만들 때 `C=768 은(는) N=10 로 나누어떨어지지 않아요` 가 나요. 크기를 하나 빠뜨려도(`GPT[50257, 768]`) 바로 오류예요.
-- 시제품 `core-poc/type_axes_dtype/gpt.py` 에서 같은 구조가 768/12, 1024/16 두 크기로 돌아요. 축 검사로 호출당 약 10µs 가 더 들어요.
+- 시제품 `core-poc/type_axes_dtype/gpt.py` 에서 같은 구조가 (`S` 를 나누기 전 모양으로) 768/12, 1024/16 두 크기로 돌아요. 축 검사로 호출당 약 10µs 가 더 들어요.
 
 ## 축과 shape 검사
 
@@ -197,19 +199,39 @@ def forward[B, T](
 - **broadcasting 은 축 이름으로.** 오른쪽 끝부터 이름을 맞추고, 빈 자리와 크기 1 축(`One`)만 늘어나요: `Tensor[f32, B, K] + Tensor[f32, K]` 는 되고 `Tensor[f32, B, K] + Tensor[f32, B]` 는 ty 오류예요. 늘어난 축을 backward 에서 다시 합치는 일은 엔진이 한 곳에서 해요.
 - **shape 가 끊기지 않게.** 모든 공개 연산과 Fn 은 shape 시그니처를 가져요. 타입으로 못 적는 연산(`reshape`, `concat`)은 받는 줄에 힌트를 달아 다시 붙잡아요.
 
-**텐서가 축 이름을 들고 다녀요.** 실행 중 `x.sum(T)` 는 텐서의 `axes` 에서 T 의 위치를 찾아요. 중간값에는 힌트가 없어서, 힌트에서 위치를 찾는 방식으로는 안 돼요.
+**텐서가 축 이름을 들고 다녀요.** 실행 중 `x.sum(T)` 는 `x.shape` 에서 T 의 위치를 찾아요. 중간값에는 힌트가 없어서, 힌트에서 위치를 찾는 방식으로는 안 돼요.
 
 ```python
-x.axes  # (B, T, C)  축마다 Axis(이름, 크기), 이름 없는 원본 데이터는 None
+x.shape  # (B=32, T=32, C=768)  축마다 Axis, 이름 없는 원본 데이터는 그냥 int
 x.sum(T)  # B=T=32 처럼 크기가 같아도 이름으로 구분해요
-s = q @ k.transpose(T, K)  # (B, N, T, T): T 가 두 번
-s.softmax(T)  # 오류: T 이 2번 있어요. 위치로 골라 주세요: softmax(-1)
-s.softmax(-1)  # 위치 지정은 허용
+W  # Linear[C, C] 의 가중치는 (C, C): 같은 이름이 두 번 있어도 돼요
+W.sum(C)  # 오류: C 축이 2번 있어요. S = T 처럼 이름을 나누거나 위치로 골라 주세요
+W.sum(-1)  # 위치 지정은 허용
+```
+
+- **같은 이름이 두 번.** 텐서는 만들 수 있어요. `Linear[C, C]` 의 가중치와 그 기울기가 `[C, C]` 예요. 그 이름으로 축을 고를 때만 오류예요.
+- **크기가 같은 다른 축은 `S = T`.** `forward[B, T, S = T]` 는 T 와 크기는 같고 이름은 다른 축 S 를 만들어요. `K = C // N` 과 같은 기본값 문법이에요. ty 1.5.0 이 S 와 T 를 다른 축으로 보는 것까지 확인했고, 호출할 때 S 의 크기를 묶는 일(Fn 호출 단계)과 LSP 가 이 기본값을 읽는 일은 아직 시제품이 없어요.
+
+- **`Axis` 는 이름이 붙은 정수예요.** `int` 를 상속해서 `C // N`, `K**0.5` 에 그대로 쓰고, 계산 결과는 이름 없는 int 예요. 이름과 크기가 `x.shape` 하나에 다 있어서 `x.axes` 는 따로 없어요.
+- **`==` 는 이름도 봐요.** Axis 끼리는 이름과 크기를, 그냥 숫자와는 크기만 비교해요. `B=32 == T=32` 는 `False`, `B == 32` 는 `True` 이고, `(B, D) == (32, 784)` 는 `True`, `(B, D) == (T, D)` 는 `False` 예요. 대신 `B == 32` 이고 `32 == T` 여도 `B == T` 는 아니라서, Fn 의 클래스 캐시 같은 키에는 (이름, 크기) 를 넣어요.
+- **축 찾기는 `shape.position(T)`.** 이름으로 찾아요. 한 연산에서 이름은 같은데 크기가 다른 축(T=8 과 T=16)이 만나면 오류예요.
+- **출력.** 축은 어디서나 `이름=크기` 예요. 텐서의 첫 줄은 타입 힌트와 같은 모양이라 코드와 바로 비교돼요.
+
+```text
+>>> x.shape
+(B=32, D=784)
+>>> x
+Tensor[f32, B=32, D=784]
+[[0.12, 0.53, ..., 0.08],
+ ...
+ [0.91, 0.07, ..., 0.44]]
+>>> Tensor.from_numpy(a, f32).shape
+(32, 784)
 ```
 
 - **결과 축.** 원소별 연산은 이름 broadcasting 의 결과, `@` 는 앞쪽 축 + (M, N) 이고 안쪽 축 이름이 다르면 오류예요. `transpose` 는 두 이름을 맞바꾸고, `reshape(B, T, N, K)` 는 넘긴 축이 그대로 새 이름이 돼요. 줄이기는 그 축을 빼고, `keep=True` 면 그 자리가 `One` 이에요.
 - **Fn 경계.** 클래스 축은 축 객체째 넘겨서 `MLP[C=8]` 안의 `Linear[C, F]` 는 `Linear[C=8, F=32]` 가 돼요 (부른 쪽의 C, F 를 그대로 가져요). 호출마다 정해지는 B, T 는 들어온 텐서의 축에 묶여서 부른 쪽 이름이 그대로 이어져요. 힌트에 이름이 있는 축에 크기는 같고 이름이 다른 축이 오면 오류예요 (`Linear[C, C]` 에 F=16 축). 크기만 보는 검사는 이런 실수를 못 잡아요.
-- **이름 없는 입력.** `data.Loader` 에서 온 텐서는 축이 None 이고, 이름 있는 힌트를 가진 첫 Fn(모델의 `forward[B]`)을 지나며 이름을 얻어요. `forward[*S]` 처럼 일반화된 Fn 만 지나면 None 인 채로 남아요.
+- **이름 없는 입력.** `Tensor.from_numpy` 와 `data.Loader` 에서 온 텐서는 축이 이름 없는 int 이고, 이름 있는 힌트를 가진 첫 Fn(모델의 `forward[B]`)을 지나며 이름을 얻어요. `forward[*S]` 처럼 일반화된 Fn 만 지나면 이름 없는 채로 남아요. Fn 밖에서는 `x.sum(-1)` 처럼 위치로 골라요.
 - **ty 와의 관계 (결정).** ty 는 값 자리에 쓴 `T` 를 그냥 `TypeVar` 로 봐서 `h.sum(T)` 가 `Tensor[f32, *tuple[Any, ...]]` 이 되고, 축 계산(`4 * C`, `C // N`)에는 `unsupported-operator` 오류를 내요. 그래서 `ax server` 가 `ty server` 를 자식으로 띄우고 그 앞에 서요. 에디터는 ax 하고만 말하고, 메시지는 ty 로 그대로 넘기되 세 군데만 고쳐요.
   - inlay hint 와 hover: 우리가 shape 를 아는 자리만 ty 답을 우리 shape 로 바꿔요. 모르는 자리와 일반 변수(`n = len(xs)` 의 `int`)는 ty 답 그대로라, ty 힌트를 끌 필요가 없어요.
   - 진단: 잎이 전부 축 이름과 숫자인 식 자리의 `unsupported-operator` 만 빼고, shape 진단을 더해요. 그래서 축 계산에 `# ty: ignore` 를 달지 않아요. 없는 이름(`4 * D`)이나 다른 ty 오류는 그대로 남아요. `ax check` 도 `ty check` 결과를 같은 규칙으로 걸러서, CI 는 `ty check` 대신 `ax check` 하나만 돌려요.
@@ -217,16 +239,16 @@ s.softmax(-1)  # 위치 지정은 허용
   - VS Code 는 ty 확장을 그대로 쓰고 `ty.path` 에 `ax-ty` 실행 파일을 넣어요. 확장은 `--version` 과 `server` 두 가지만 불러서, `ax-ty` 는 버전은 ty 답을 넘기고 server 는 프록시를 띄워요. 신뢰한 작업 공간에서만 돼요.
   - 시제품: `core-poc/shape_lsp/proxy.py`. 1343줄 파일에서 입력할 때 더해지는 시간은 3 ms 안팎이에요.
 - **추론 못 하는 곳.** `sum(axes[i])` 처럼 실행해야 아는 축, 아직 규칙을 안 쓴 연산은 "모름"으로 두고 경고하지 않아요. 그 자리는 ty 답이 그대로 보이고, 그 뒤로는 실행 중 검사가 맡아요. `reshape` 는 축 이름을 넘길 때만 추론해요. 시제품: `core-poc/shape_lsp/`.
-- 시제품: `core-poc/axis_names/` (작은 GPT 가 B=T=8 로 끝까지 돌고 logits 가 `(B, T, V)`, ty 확인은 `ty_axis_value.py`).
+- 시제품: `core-poc/axis_names/` (`S` 를 나누기 전의 작은 GPT 가 B=T=8 로 끝까지 돌고 logits 가 `(B, T, V)`, ty 확인은 `ty_axis_value.py`).
 
-**Shape 값.** `x.shape` 는 `class Shape(tuple)` 이에요. `shape[0]` 과 `shape[T]` 가 둘 다 되고, 원소 수는 `shape.size` 예요.
+**Shape 값.** `x.shape` 는 `class Shape(tuple)` 이에요. tuple 이라 `x.shape == (32, 784)` 가 되고, `shape[0]` 과 `shape[T]` 도 둘 다 되고, 원소 수는 `shape.size` 예요.
 
 **shape 도구 기능** (전부 만들기로 정했어요)
 
 | 기능 | 예 | 맡는 곳 |
 | --- | --- | --- |
 | hover | 변수에 마우스 → `(B, N, T, K)` | shape LSP |
-| inlay hint | 줄 끝에 회색 `# (B, N, T, T)` | shape LSP |
+| inlay hint | 줄 끝에 회색 `# (B, N, T, S)` | shape LSP |
 | code action | 밑줄에서 고치는 코드 제안 | shape LSP |
 | 축 이름 연산 | `x.sum(T)`, `x.transpose(T, N)` | Tensor API |
 | 문자열 없는 rearrange | `rearrange(x, (B, T, (N, K)), (B, N, T, K))` | API + 엔진 |
@@ -660,18 +682,19 @@ examples/
 
 날짜 없이 순서만이에요. 본문은 단계마다 같이 써요.
 
-1. **Tensor 와 dtype 코어.** dtype 표와 승격, Tensor 감싸기, 연산자, NumPy 백엔드.
-2. **1단계 프리미티브 본문.** add, sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward 와 `gen_prims.py`.
-3. **자동미분 엔진.** 노드 기록, 위상 정렬, broadcast 축 합치기, `grad`, `value_and_grad`, `check_grad`.
-4. **Fn 실행부.** 축 크기 묶기, 호출 검사, 파라미터 트리, `update`, `train()`, `copy`, 트리 `print`, `inspect`.
-5. **shape 추론 엔진 (최소판).** AST 를 따라가는 정적 추론, ty 앞에 서는 `ax server` 와 `ax-ty`, ty 결과를 거르는 `ax check`. 지금까지 만든 연산(원소별, `@`, 줄이기, softmax, astype)과 Fn 경계만. ty 버전을 고정하고, 실제 VS Code 창에서 `ty.path` 로 붙여 확인해요. 이 뒤로는 프리미티브를 하나 쓸 때마다 추론 규칙도 같이 써요.
-6. **net 과 init.** Linear(안에 Affine), ReLU, Dropout, CrossEntropy, Identity 와 He, Xavier, Normal, Zeros, Ones, Orthogonal.
-7. **optimizer 와 데이터.** SGD, Adam, AdamW, 스케줄, `data.Loader`, `ax.seed`.
-8. **MNIST 통과.** 테스트 정확도 98%. 여기까지가 코어예요.
-9. **save / load.**
-10. **shape 도구 마무리.** 프로젝트 전체 진단(ty 의 workspace 모드) 거르기, code action, 범위 제약, `reshape` 크기 계산, 2단계 연산 규칙.
-11. **MLX 백엔드.** 같은 테스트를 Metal 에서.
-12. **2단계 프리미티브와 GPT.** pow, sqrt, tanh, reshape, transpose, take, concat, split, var, softmax 와 Embedding, LayerNorm, GELU, 고계 미분 테스트.
+1. **Tensor, dtype, 축 코어.** dtype 표와 승격, NumPy 백엔드, `Axis` 와 `Shape`, Tensor 감싸기, 연산자, 이름으로 축 맞추기.
+2. **Fn 호출과 Add.** 축 크기 묶기(호출 축의 기본값 `S = T` 포함), 입력·출력 검사, 이름 없는 축에 이름 붙이기. 프리미티브는 `Add` 하나.
+3. **shape 추론 엔진 (최소판).** AST 를 따라가는 정적 추론, ty 앞에 서는 `ax server` 와 `ax-ty`, ty 결과를 거르는 `ax check`. `a + b` 와 Fn 경계만 (축 기본값 `S = T`, `K = C // N` 읽기 포함). 축 규칙은 실행할 때와 같은 `shape.py` 를 써요. ty 버전을 고정하고, 실제 VS Code 창에서 `ty.path` 로 붙여 확인해요. 이 뒤로는 프리미티브를 하나 쓸 때마다 추론 규칙도 같이 써요.
+4. **1단계 프리미티브 본문.** sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward 와 `gen_prims.py`.
+5. **자동미분 엔진.** 노드 기록, 위상 정렬, broadcast 축 합치기, `grad`, `value_and_grad`, `check_grad`.
+6. **Fn 나머지.** 파라미터 트리, `update`, `train()`, `copy`, 트리 `print`, `inspect`.
+7. **net 과 init.** Linear(안에 Affine), ReLU, Dropout, CrossEntropy, Identity 와 He, Xavier, Normal, Zeros, Ones, Orthogonal.
+8. **optimizer 와 데이터.** SGD, Adam, AdamW, 스케줄, `data.Loader`, `ax.seed`.
+9. **MNIST 통과.** 테스트 정확도 98%. 여기까지가 코어예요.
+10. **save / load.**
+11. **shape 도구 마무리.** 프로젝트 전체 진단(ty 의 workspace 모드) 거르기, code action, 범위 제약, `reshape` 크기 계산, 2단계 연산 규칙.
+12. **MLX 백엔드.** 같은 테스트를 Metal 에서.
+13. **2단계 프리미티브와 GPT.** pow, sqrt, tanh, reshape, transpose, take, concat, split, var, softmax 와 Embedding, LayerNorm, GELU, 고계 미분 테스트.
 
 손으로 먼저 유도해볼 질문: matmul 의 backward 를 인덱스로 쓰면 왜 전치가 나오나요? broadcast 된 입력의 기울기는 왜 그 축으로 더하나요? 순차 MLP 에서도 왜 위상 정렬이 필요한가요? softmax 와 cross-entropy 를 합쳐 미분하면 왜 p − y 인가요?
 
