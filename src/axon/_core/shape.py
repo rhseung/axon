@@ -6,8 +6,8 @@
   나누어떨어지지 않으면 ShapeError.
 - `forward[B, T]` 의 축은 호출할 때 입력 텐서의 축에 묶여요 (부른 쪽 이름이 이어져요).
 - Axis 는 이름이 붙은 정수예요. 이름 없는 축은 그냥 int 예요 (`Tensor.from_numpy` 의 결과).
-- 축 찾기는 이름으로 하고, 같은 이름이 두 번이면 오류예요 (`softmax(T)` 가 `(B, N, T, T)` 에서).
-  위치(`-1`)는 허용.
+- 축 찾기는 이름으로 하고, 같은 이름이 두 번이면 오류예요 (`(C, C)` 가중치에서 `sum(C)`).
+  위치(`-1`)는 허용. 크기가 같은 다른 축은 `forward[B, T, S = T]` 처럼 이름을 나눠요.
 - 힌트에 이름이 있는 자리에 크기는 같고 이름이 다른 축이 오면 오류 (`Linear[C, C]` 에 F=16 축).
 - 이름 broadcasting: 오른쪽 끝부터 이름을 맞추고, 빈 자리와 크기 1 축(`One`)만 늘어나요.
 - Shape 는 tuple 하위 클래스. `shape[0]`, `shape[T]` 둘 다 되고, 원소 수는 `shape.size`.
@@ -62,7 +62,8 @@ class Shape(tuple[int, ...]):
             raise ShapeError(f"{self} 에는 {axis.name} 축이 없어요")
         if len(found) > 1:
             raise ShapeError(
-                f"{self} 에 {axis.name} 축이 {len(found)}번 있어요. 위치로 골라 주세요 (예: -1)"
+                f"{self} 에 {axis.name} 축이 {len(found)}번 있어요. "
+                "S = T 처럼 이름을 나누거나 위치로 골라 주세요 (예: -1)"
             )
         if self[found[0]] != axis:
             raise ShapeError(f"{axis.name} 축의 크기가 달라요: {self} / {axis}")

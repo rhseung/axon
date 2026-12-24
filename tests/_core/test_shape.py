@@ -60,10 +60,10 @@ def test_pick_axis_by_position() -> None:
 
 
 def test_repeated_name_needs_a_position() -> None:
-    scores = Shape((B, N, T, T))
-    with pytest.raises(ShapeError, match="T 축이 2번"):
-        scores.position(T)
-    assert scores.position(-1) == 3
+    weight = Shape((D, D))
+    with pytest.raises(ShapeError, match=r"D 축이 2번.*S = T"):
+        weight.position(D)
+    assert weight.position(-1) == 1
 
 
 def test_missing_axis() -> None:
