@@ -13,5 +13,79 @@
 - NumPy 와 바로 섞으면 오류 (`__array_ufunc__ = None`). 주고받기는
   `Tensor.from_numpy(a, f32)` / `t.to_numpy()`, `Tensor.from_list([[1, 2]], i64)` / `t.to_list()`.
 
-아직 구현 전이에요. 같이 써요.
+값 감싸기, NumPy·리스트와 주고받기, 출력만 있어요. 연산자는 아직 구현 전이에요. 같이 써요.
 """
+
+from typing import Any, ClassVar
+
+import numpy as np
+
+from axon._core.backend import Array, backend_of, load
+from axon._core.dtype import DType
+from axon._core.shape import Shape
+
+
+class Tensor[DT: DType, *S]:
+    """값(백엔드의 배열)에 dtype 과 축 이름을 붙여요. 만들 때는 `from_numpy` 나 `from_list` 로."""
+
+    __slots__ = ("_data", "_dtype", "_shape")
+
+    __hash__: ClassVar[None] = None
+
+    # 없으면 `np.ones(2) + t` 를 NumPy 가 원소마다 t 를 더하는 object 배열로 만들어요
+    __array_ufunc__ = None
+
+    def __init__(self, data: Array, dtype: type[DT], shape: Shape) -> None:
+        """연산이 결과를 감쌀 때 써요. data 의 dtype 과 크기는 부르는 쪽이 맞춰서 줘요."""
+        self._data = data
+        self._dtype = dtype
+        self._shape = shape
+
+    @property
+    def dtype(self) -> type[DT]:
+        return self._dtype
+
+    @property
+    def shape(self) -> Shape:
+        return self._shape
+
+    @staticmethod
+    def from_numpy[D: DType](a: np.ndarray, dtype: type[D]) -> Tensor[D, *tuple[Any, ...]]:
+        """복사해 와요. 축에는 이름이 없고, 이름은 Fn 에 들어갈 때 붙어요."""
+        whole = np.issubdtype(a.dtype, np.integer) or a.dtype == np.bool_
+        # 빈 리스트는 NumPy 가 f64 로 만들지만 버릴 소수점이 없어요
+        if dtype.kind != "float" and not whole and a.size:
+            raise TypeError(
+                f"{a.dtype} 배열로는 {dtype.name} 텐서를 만들 수 없어요. "
+                f"소수점을 버리려면 실수로 만든 뒤 .astype({dtype.name}) 를 쓰세요"
+            )
+        return Tensor(load("numpy").from_numpy(a, dtype.name), dtype, Shape(a.shape))
+
+    @staticmethod
+    def from_list[D: DType](values: list[Any], dtype: type[D]) -> Tensor[D, *tuple[Any, ...]]:
+        return Tensor.from_numpy(np.array(values), dtype)
+
+    def to_numpy(self) -> np.ndarray:
+        return backend_of(self._data).to_numpy(self._data)
+
+    def to_list(self) -> list[Any]:
+        if not self._shape:
+            raise ValueError("0차원 텐서는 리스트가 될 수 없어요. 값은 .item() 으로 꺼내세요")
+        return self.to_numpy().tolist()
+
+    def item(self) -> bool | int | float:
+        if self._shape.size != 1:
+            raise ValueError(f"원소가 하나일 때만 값을 꺼낼 수 있어요: {self._title()}")
+        return self.to_numpy().item()
+
+    def __bool__(self) -> bool:
+        if self._shape.size != 1:
+            raise ValueError(f"원소가 하나일 때만 참·거짓을 알 수 있어요: {self._title()}")
+        return bool(self.item())
+
+    def __repr__(self) -> str:
+        values = np.array2string(self.to_numpy(), separator=", ", precision=4)
+        return f"{self._title()}\n{values}"
+
+    def _title(self) -> str:
+        return f"Tensor[{', '.join([self._dtype.name, *map(str, self._shape)])}]"

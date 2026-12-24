@@ -320,7 +320,7 @@ a = t.to_numpy()
 - NumPy 배열과 바로 섞으면 오류예요 (`__array_ufunc__ = None`). 조용히 바꾸면 dtype 과 장치를 놓쳐서예요.
 - Python 숫자는 들어오자마자 약한 0차원 Tensor 가 돼요. 그래서 프리미티브는 Tensor 끼리 한 경우만 구현해요.
 
-Python 리스트도 짝이 맞는 이름으로 주고받아요: `Tensor.from_list([[1, 2], [3, 4]], i64)`, `t.to_list()`.
+Python 리스트도 짝이 맞는 이름으로 주고받아요: `Tensor.from_list([[1, 2], [3, 4]], i64)`, `t.to_list()`. 0차원 텐서는 리스트가 아니라 `.item()` 으로 꺼내요. 실수로 정수나 bool 텐서를 만들면 오류예요 (`from_list([1.7], i64)`). 말없이 소수점을 버리지 않고, 버리려면 `astype(i64)` 로 드러나게 써요. 정수로 실수 텐서를 만드는 건 돼요. `from_numpy` 와 `from_list` 는 지금 NumPy 백엔드에 만들어요 (백엔드 고르기는 열린 항목).
 
 **프리미티브 32개** (`src/axon/_core/ops/`, 파일마다 docstring 만 있고 본문은 같이 써요)
 
