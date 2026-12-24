@@ -23,7 +23,7 @@ def test_operators(backend: Backend) -> None:
     a, b = np.array([[1.0, 2.0], [3.0, 4.0]]), np.array([[0.0, 3.0], [1.0, 1.0]])
     y = formula(backend.from_numpy(a, "f32"), backend.from_numpy(b, "f32"))
     expected = ((a + b) * a - b / 2.0) @ b**2 * (a > b)[0]
-    np.testing.assert_allclose(backend.to_numpy(backend.finish(y, "f32")), expected)
+    np.testing.assert_allclose(backend.to_numpy(backend.cast(y, "f32")), expected)
 
 
 def accept(x: Array) -> None: ...
