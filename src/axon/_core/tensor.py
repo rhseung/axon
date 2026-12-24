@@ -52,6 +52,13 @@ class Tensor[DT: DType, *S]:
     @staticmethod
     def from_numpy[D: DType](a: np.ndarray, dtype: type[D]) -> Tensor[D, *tuple[Any, ...]]:
         """복사해 와요. 축에는 이름이 없고, 이름은 Fn 에 들어갈 때 붙어요."""
+        whole = np.issubdtype(a.dtype, np.integer) or a.dtype == np.bool_
+        # 빈 리스트는 NumPy 가 f64 로 만들지만 버릴 소수점이 없어요
+        if dtype.kind != "float" and not whole and a.size:
+            raise TypeError(
+                f"{a.dtype} 배열로는 {dtype.name} 텐서를 만들 수 없어요. "
+                f"소수점을 버리려면 실수로 만든 뒤 .astype({dtype.name}) 를 쓰세요"
+            )
         return Tensor(load("numpy").from_numpy(a, dtype.name), dtype, Shape(a.shape))
 
     @staticmethod

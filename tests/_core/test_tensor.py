@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import ml_dtypes
 import numpy as np
 import pytest
 
@@ -42,6 +43,21 @@ def test_item_is_a_python_value(backend: Backend, dtype: type[DType], kind: type
     x = wrap(backend, np.array(1), dtype, Shape())
     assert type(x.item()) is kind
     assert type(wrap(backend, np.array([1]), dtype, Shape((1,))).to_list()[0]) is kind
+
+
+@pytest.mark.parametrize("dtype", [bool_, i64])
+def test_floats_do_not_become_whole_numbers(dtype: type[DType]) -> None:
+    for a in (np.array([1.7]), np.array([1.0]), np.array([1], dtype=ml_dtypes.bfloat16)):
+        with pytest.raises(TypeError, match=rf"astype\({dtype.name}\)"):
+            Tensor.from_numpy(a, dtype)
+    with pytest.raises(TypeError):
+        Tensor.from_list([1, 2.9], dtype)
+    assert Tensor.from_numpy(np.array([1], dtype=np.uint8), dtype).to_list() == [1]
+    assert Tensor.from_list([], dtype).to_list() == []
+
+
+def test_whole_numbers_become_floats() -> None:
+    assert Tensor.from_list([1, 2], f32).to_list() == [1.0, 2.0]
 
 
 def test_only_one_element_becomes_a_value() -> None:
