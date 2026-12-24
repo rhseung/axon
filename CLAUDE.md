@@ -20,12 +20,14 @@
 ## 커밋과 PR
 
 - main 에 바로 푸시하지 않아요. 문서 한 줄도 브랜치를 만들어 PR 로 올려요. 머지는 사용자가 해요.
+- 브랜치 이름은 `rhseung/feature-name` 형식이에요: `rhseung/backend-cast`. Claude 가 만들어도 같아요.
 - 머지는 스쿼시만 해요. main 의 커밋 하나가 PR 하나예요.
 - PR 제목과 커밋 메시지는 Conventional Commits 형식이고 영어로 써요: `type(scope): summary`.
   - type: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `style`, `perf`, `ci`, `build`. 호환을 깨면 `feat!:`.
   - scope 는 선택이고 고친 곳의 이름이에요: `dtype`, `tensor`, `ops`, `autodiff`, `net`, `optim`, `data`, `tools`, `design`.
   - summary 는 소문자로 시작하는 명령형이고 마침표를 찍지 않아요: `feat(dtype): add promotion table`.
-- 스쿼시 커밋의 제목은 PR 제목 그대로예요. 본문은 PR 설명이고, 한국어로 써도 돼요.
+- 스쿼시 커밋의 제목은 PR 제목 그대로이고, 본문은 비워요. 설명은 PR 에 한국어로 써도 돼요.
+- Claude 를 공동 작업자로 넣지 않아요. 커밋에 `Co-Authored-By: Claude` 줄을 달지 않고, 커밋 작성자도 Claude 가 아니라 사용자로 해요.
 
 ## 툴체인
 
