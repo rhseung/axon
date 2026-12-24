@@ -25,6 +25,8 @@ dev = [
     "hypothesis>=6",
     "ruff>=0.17",
     "ty>=1.5",
+    "mlx>=0.33; sys_platform == 'darwin' and platform_machine == 'arm64'",  # 백엔드 테스트 (Metal)
+    "mlx[cpu]>=0.33; sys_platform == 'linux'",  # 같은 테스트를 CI 에서 (CPU 빌드)
     "safetensors>=0.8",  # io.py 결과를 공식 구현과 대조하는 테스트에만 써요
 ]
 
@@ -42,6 +44,7 @@ select = ["E", "F", "I", "UP", "B", "N", "RUF"]
 "src/axon/_core/dtype.py" = ["N801"]  # f32, i64 는 클래스지만 dtype 이름이라 일부러 소문자예요
 
 [tool.ty.rules]
+unused-ignore-comment = "error"  # 필요 없어진 ty: ignore 를 남기지 않아요
 invalid-type-form = "ignore"  # B, T = ax.dims("B T") 를 타입 자리에 쓰기 위해 (shape 검사는 ax check 가 맡아요)
 
 [tool.pytest.ini_options]
