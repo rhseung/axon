@@ -20,6 +20,7 @@
 ## 커밋과 PR
 
 - main 에 바로 푸시하지 않아요. 문서 한 줄도 브랜치를 만들어 PR 로 올려요. 머지는 사용자가 해요.
+- 브랜치 이름은 `rhseung/feature-name` 형식이에요: `rhseung/backend-cast`. Claude 가 만들어도 같아요.
 - 머지는 스쿼시만 해요. main 의 커밋 하나가 PR 하나예요.
 - PR 제목과 커밋 메시지는 Conventional Commits 형식이고 영어로 써요: `type(scope): summary`.
   - type: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `style`, `perf`, `ci`, `build`. 호환을 깨면 `feat!:`.
