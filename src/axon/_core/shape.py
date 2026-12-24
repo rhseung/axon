@@ -9,12 +9,13 @@
 - 축 찾기는 이름으로 하고, 같은 이름이 두 번이면 오류예요 (`(C, C)` 가중치에서 `sum(C)`).
   위치(`-1`)는 허용. 크기가 같은 다른 축은 `forward[B, T, S = T]` 처럼 이름을 나눠요.
 - 힌트에 이름이 있는 자리에 크기는 같고 이름이 다른 축이 오면 오류 (`Linear[C, C]` 에 F=16 축).
-- 이름 broadcasting: 오른쪽 끝부터 이름을 맞추고, 빈 자리와 크기 1 축(`One`)만 늘어나요.
+- 이름 broadcasting: 오른쪽 끝부터 이름을 맞추고, 빈 자리와 이름 없는 1(`One`)만 늘어나요.
 - Shape 는 tuple 하위 클래스. `shape[0]`, `shape[T]` 둘 다 되고, 원소 수는 `shape.size`.
 
-Axis 와 Shape 만 있어요. 크기 묶기와 broadcasting 은 아직 구현 전이에요. 같이 써요.
+크기 묶기는 아직 구현 전이에요. 같이 써요.
 """
 
+from itertools import zip_longest
 from math import prod
 from typing import Self, SupportsIndex, overload
 
@@ -89,3 +90,28 @@ class Shape(tuple[int, ...]):
             return Shape(super().__getitem__(key))
         # Axis 도 정수라 그대로 넘기면 `shape[T]` 가 T 의 크기 번째 축이 돼요
         return super().__getitem__(self.position(key) if isinstance(key, Axis) else key)
+
+
+def broadcast(a: Shape, b: Shape) -> Shape:
+    """원소별 연산의 결과 shape. 오른쪽 끝부터 한 쌍씩 맞춰요.
+
+    - 빈 자리와 이름 없는 1 은 상대 축을 따라 늘어나요. 이름 있는 축은 1 이어도 안 늘어나요.
+    - 이름 없는 축이 크기가 같은 이름 있는 축을 만나면 그 이름을 물려받아요.
+    - 나머지는 이름과 크기가 같아야 해요. 다르면 두 shape 와 어긋난 쌍을 적은 ShapeError.
+    """
+    axes: list[int] = []
+    # 빈 자리도 늘어나는 축이라 이름 없는 1 로 채워요. 남은 규칙은 한 쌍에 대한 것뿐이에요
+    for x, y in zip_longest(reversed(a), reversed(b), fillvalue=1):
+        if _expands(x):
+            axes.append(y)
+        elif _expands(y):
+            axes.append(x)
+        elif x == y:  # 한쪽만 이름이 있어도 같다고 나와서, 이름 있는 쪽을 골라요
+            axes.append(x if isinstance(x, Axis) else y)
+        else:
+            raise ShapeError(f"{a} 와 {b} 를 맞출 수 없어요: {x} / {y}")
+    return Shape(reversed(axes))
+
+
+def _expands(axis: int) -> bool:
+    return axis == 1 and not isinstance(axis, Axis)
