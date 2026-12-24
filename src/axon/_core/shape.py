@@ -25,7 +25,8 @@ class ShapeError(ValueError): ...
 class Axis(int):
     """`D=784`. 계산에는 정수 그대로 쓰여요 (`C // N`, `K**0.5`). 결과는 이름 없는 int 예요.
 
-    `==` 와 해시도 정수 것이라 `B=32` 와 `T=32` 가 같다고 나와요. 같은 축인지는 `name` 으로 봐요.
+    `==` 는 Axis 끼리면 이름과 크기를, 그냥 숫자와는 크기만 봐요. 그래서 `B == 32` 이고
+    `32 == T` 여도 `B == T` 는 아니에요. dict 나 캐시의 키로 쓸 때는 (이름, 크기) 를 넣어요.
     """
 
     name: str
@@ -34,6 +35,16 @@ class Axis(int):
         self = super().__new__(cls, size)
         self.name = name
         return self
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, Axis) and self.name != other.name:
+            return False
+        return super().__eq__(other)
+
+    def __ne__(self, other: object) -> bool:
+        return not self == other  # int 에 __ne__ 가 따로 있어서, 안 쓰면 크기만 비교해요
+
+    __hash__ = int.__hash__  # __eq__ 를 쓰면 해시가 사라져요. 32 와 같으니 해시도 32 와 같아야 해요
 
     def __getnewargs__(self) -> tuple[str, int]:  # ty: ignore[incompatible-method-override]
         # int 의 것은 크기만 넘겨서 copy 와 pickle 이 이름을 못 받고 실패해요
@@ -56,7 +67,7 @@ class Shape(tuple[int, ...]):
             if not -len(self) <= axis < len(self):
                 raise ShapeError(f"{self} 에는 {axis} 번째 축이 없어요")
             return axis % len(self)
-        # tuple.index 는 == 로 찾아서 크기만 같은 다른 축을 골라요
+        # tuple.index 는 == 로 찾아서 크기만 같은 이름 없는 축도 골라요
         found = [i for i, a in enumerate(self) if isinstance(a, Axis) and a.name == axis.name]
         if not found:
             raise ShapeError(f"{self} 에는 {axis.name} 축이 없어요")

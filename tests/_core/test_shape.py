@@ -25,6 +25,27 @@ def test_axis_calculates_as_int() -> None:
     assert Axis("K", 64) ** 0.5 == 8.0
 
 
+def test_axis_equality_sees_the_name() -> None:
+    assert B == Axis("B", 8)
+    assert B != T
+    assert not B == T
+    assert B != Axis("B", 16)
+
+
+def test_axis_equals_a_plain_number_by_size() -> None:
+    assert B == 8
+    assert 8 == B
+    assert not B != 8
+    assert B != 9
+    assert hash(B) == hash(8)
+
+
+def test_shape_equality() -> None:
+    assert Shape((B, D)) == (8, 784)
+    assert Shape((B, D)) == Shape((B, D))
+    assert Shape((B, D)) != Shape((T, D))
+
+
 @pytest.mark.parametrize("clone", [copy.deepcopy, lambda a: pickle.loads(pickle.dumps(a))])
 def test_axis_copy_keeps_name(clone) -> None:
     assert repr(clone(D)) == "D=784"
