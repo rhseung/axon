@@ -32,6 +32,7 @@ type Values = Sequence[float | Values]
 
 # <gen_prims: slots>
 add = Primitive()
+mul = Primitive()
 # </gen_prims: slots>
 
 
@@ -109,6 +110,23 @@ class Tensor[DT: DType, *S]:
         return NotImplemented if isinstance(lifted, NotImplementedType) else add(lifted, self)
 
     def __iadd__(self, other: Never, /) -> Never:  # else Python runs x = x + y
+        raise TypeError("Tensor is immutable")
+
+    @overload
+    def __mul__(self, other: Tensor[DT, *S] | float, /) -> Tensor[DT, *S]: ...
+    @overload  # (B, K) * (K,)
+    def __mul__[A, *R](self: Tensor[DT, A, *R], other: Tensor[DT, *R], /) -> Tensor[DT, A, *R]: ...
+    @overload  # (K,) * (B, K)
+    def __mul__[A, *R](self: Tensor[DT, *R], other: Tensor[DT, A, *R], /) -> Tensor[DT, A, *R]: ...
+    def __mul__[*R, *O](self, other: Tensor[DT, *R] | float, /) -> Tensor[DT, *O]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else mul(self, lifted)
+
+    def __rmul__(self, other: float, /) -> Tensor[DT, *S]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else mul(lifted, self)
+
+    def __imul__(self, other: Never, /) -> Never:  # else Python runs x = x * y
         raise TypeError("Tensor is immutable")
 
     # </gen_prims: operators>

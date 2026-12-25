@@ -12,7 +12,7 @@ from pathlib import Path
 
 CORE = Path(__file__).parents[1] / "src/axon/_core"
 
-OPERATORS = {"Add": ("add", "+")}  # Op -> dunder, symbol
+OPERATORS = {"Add": ("add", "+"), "Mul": ("mul", "*")}  # Op -> dunder, symbol
 
 OPERATOR = """
     @overload
