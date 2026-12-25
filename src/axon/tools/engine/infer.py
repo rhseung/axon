@@ -10,7 +10,7 @@ from axon.tools.engine.statements import Statements
 
 def infer(project: Project, path: Path) -> Report:
     module = project.module(path)
-    scope = Statements(module, {}, Report(), Shared())
+    scope = Statements(module, {}, Report(), Shared(project))
     scope.is_module = True
     if module.source.tree is not None:
         scope.block(module.source.tree.body)
