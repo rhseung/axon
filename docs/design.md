@@ -683,9 +683,9 @@ examples/
 날짜 없이 순서만이에요. 본문은 단계마다 같이 써요.
 
 1. **Tensor, dtype, 축 코어.** dtype 표와 승격, NumPy 백엔드, `Axis` 와 `Shape`, Tensor 감싸기, 연산자, 이름으로 축 맞추기.
-2. **Fn 호출과 Add.** 축 크기 묶기(호출 축의 기본값 `S = T` 포함), 입력·출력 검사, 이름 없는 축에 이름 붙이기. 프리미티브는 `Add` 하나.
+2. **Fn 호출과 Add.** 축 크기 묶기(호출 축의 기본값 `S = T` 포함), 입력·출력 검사, 이름 없는 축에 이름 붙이기. 프리미티브는 `Add` 하나이고, 나머지 코드는 `gen_prims.py` 로 생성해요.
 3. **shape 추론 엔진 (최소판).** AST 를 따라가는 정적 추론, ty 앞에 서는 `ax server` 와 `ax-ty`, ty 결과를 거르는 `ax check`. `a + b` 와 Fn 경계만 (축 기본값 `S = T`, `K = C // N` 읽기 포함). 축 규칙은 실행할 때와 같은 `shape.py` 를 써요. ty 버전을 고정하고, 실제 VS Code 창에서 `ty.path` 로 붙여 확인해요. 이 뒤로는 프리미티브를 하나 쓸 때마다 추론 규칙도 같이 써요.
-4. **1단계 프리미티브 본문.** sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward 와 `gen_prims.py`.
+4. **1단계 프리미티브 본문.** sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward.
 5. **자동미분 엔진.** 노드 기록, 위상 정렬, broadcast 축 합치기, `grad`, `value_and_grad`, `check_grad`.
 6. **Fn 나머지.** 파라미터 트리, `update`, `train()`, `copy`, 트리 `print`, `inspect`.
 7. **net 과 init.** Linear(안에 Affine), ReLU, Dropout, CrossEntropy, Identity 와 He, Xavier, Normal, Zeros, Ones, Orthogonal.
