@@ -151,7 +151,7 @@ def test_hover(editor: Editor) -> None:
     assert "def forward" in editor.hover("def forward", "forward")
 
     editor.replace(7, 0, len(line), "        bad = x + s")
-    drawing = "```python\n  B, T, C\n+    B, C\n     ^ T != B\n```"
+    drawing = "```python\n  B, T, C\n+ 1, B, C\n     ^ T != B\n```"
     assert editor.hover("x + s", "+") == drawing
     assert editor.hover("x + s", "s").endswith(drawing)
     assert 7 not in editor.hints()  # not `Unknown` next to the error

@@ -10,10 +10,10 @@ B, T, C = Var("B"), Var("T"), Var("C")
 @pytest.mark.parametrize(
     ("b", "out", "drawing"),
     [
-        (Shape([C]), Shape([B, T, C]), "  B, T, C\n*       C\n---------\n  B, T, C"),
-        (Shape(), Shape([B, T, C]), "  B, T, C\n*      ()\n---------\n  B, T, C"),
+        (Shape([C]), Shape([B, T, C]), "  B, T, C\n* 1, 1, C\n---------\n  B, T, C"),
+        (Shape(), Shape([B, T, C]), "  B, T, C\n* 1, 1, 1\n---------\n  B, T, C"),
         ("n", Shape([B, T, C]), "  B, T, C\n*       n\n---------\n  B, T, C"),
-        (Shape([B, C]), None, "  B, T, C\n*    B, C\n     ^ T != B"),
+        (Shape([B, C]), None, "  B, T, C\n* 1, B, C\n     ^ T != B"),
         (Shape([C]), None, None),  # failed for another reason
     ],
 )

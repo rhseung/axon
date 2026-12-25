@@ -306,7 +306,7 @@ def test_operations(tmp_path: Path) -> None:
         "(B, T, C) -> (B, T, C)",
         "(*S, C) -> (*S, F)",
         "(B, T, C) -> (B, T)",
-        "  B, T, C\n*    B, T\n        ^ C != T",
+        "  B, T, C\n* 1, B, T\n        ^ C != T",
         "        2\n* B, T, C\n---------\n  B, T, C",
     ]
 
