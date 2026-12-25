@@ -1,11 +1,33 @@
-"""Sum: 축 K 를 따라 더해서 없애요. y = Σ_k x[..., k, ...]
+"""Sum: y = Σ_k x, gx = g spread along K"""
 
-- 부르는 법: method `x.sum(K)` / `x.sum(K, keep=True)`
-- shape: (B, K) 를 K 로 줄이면 (B,). keep=True 면 (B, One)
-- 축 고르기: K 는 `x.shape` 에서 이름으로 찾아요. 같은 이름이 두 번이면 오류("위치로 골라
-  주세요"), 위치(`-1`)는 허용
-- 미분: gx = g 를 K 축으로 다시 늘린 것 (모든 원소의 기울기가 g)
-- 단계: 1단계 (MNIST)
+from axon._core.dtype import DType, bool_
+from axon._core.op import Op
+from axon._core.shape import Shape
+from axon._core.spec import Spec
+from axon._core.tensor import Tensor
 
-아직 구현 전이에요. forward / backward 는 같이 써요.
-"""
+
+class Sum[DT: DType, *S, *O](Op[Tensor[DT, *S], Tensor[DT, *O]]):
+    shape: Shape  # of x
+    kept: Shape  # (B, K) -> (B, 1)
+
+    def __init__(self, axis: int | None = None, *, keep: bool = False) -> None:
+        self.axis, self.keep = axis, keep
+
+    def forward(self, x: Tensor[DT, *S], /) -> Tensor[DT, *O]:
+        if x.dtype is bool_:
+            raise TypeError("sum of bool_ is not supported yet")  # needs an i64 result
+        every = tuple(range(len(x.shape)))
+        axes = every if self.axis is None else (x.shape.position(self.axis),)
+        self.shape = x.shape
+        self.kept = Shape(1 if i in axes else x.shape[i] for i in every)
+        left = Shape(x.shape[i] for i in every if i not in axes)
+        out = Spec.of(x, shape=self.kept if self.keep else left)
+        total = out.backend.sum(out.cast(x), axis=axes, dtype=out.dtype, keepdims=self.keep)
+        return out.wrap(total)
+
+    def backward(self, g: Tensor[DT, *O], /) -> tuple[Tensor[DT, *S]]:
+        # TODO: Tensor ops once reshape exists, for 2nd derivatives
+        gx = Spec.of(g, shape=self.shape)
+        kept = gx.xp.reshape(gx.cast(g), self.kept)
+        return (gx.wrap(gx.xp.broadcast_to(kept, self.shape)),)

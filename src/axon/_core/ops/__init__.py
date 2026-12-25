@@ -3,6 +3,8 @@
 from axon._core import tensor
 from axon._core.ops.add import Add
 from axon._core.ops.mul import Mul
+from axon._core.ops.sum import Sum
 
 tensor.add.op = Add
 tensor.mul.op = Mul
+tensor.sum.op = Sum

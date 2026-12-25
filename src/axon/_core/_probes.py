@@ -20,3 +20,9 @@ def mul[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K]) -> None:
     assert_type(1 * x, Tensor[DT, B, K])
     assert_type(x * b, Tensor[DT, B, K])
     assert_type(b * x, Tensor[DT, B, K])
+
+
+def sum[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, B]:
+    assert_type(x.sum(), Tensor[DT])
+    x.sum(-1, keep=True)
+    return x.sum(K)

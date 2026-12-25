@@ -18,6 +18,9 @@ from abc import ABC, abstractmethod
 class Op[*In, Out](ABC):
     """입력 타입들과 출력 타입을 적으면, backward 의 기울기 개수와 shape 를 ty 가 맞춰 봐요."""
 
+    def __call__(self, *xs: *In) -> Out:
+        return self.forward(*xs)
+
     @abstractmethod
     def forward(self, *xs: *In) -> Out: ...
 
