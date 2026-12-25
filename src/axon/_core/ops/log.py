@@ -1,1 +1,3 @@
-"""Log: y = ln(x), ∂L/∂x = g / x"""
+# y = x.log() = ln(x)
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂x = g / x

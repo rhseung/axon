@@ -1,4 +1,6 @@
-"""Sum: y = x.sum(K), ∂L/∂x = g spread along K"""
+# y = x.sum(K)
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂x = g spread along K
 
 from axon._core.dtype import DType, bool_
 from axon._core.op import Op

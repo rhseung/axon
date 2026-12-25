@@ -13,9 +13,7 @@ class Op[*In, Out](ABC):
     def forward(self, *xs: *In) -> Out: ...
 
     def backward(self, g: Out, /) -> tuple[*In]:
-        """g -> (∂L/∂a, ∂L/∂b), None for a constant. Tensor ops, for 2nd derivatives.
-
-        y: output, L: final scalar (loss), g = ∂L/∂y
+        """One gradient per input, None for a constant. Tensor ops, for 2nd derivatives.
 
         Without backward, autodiff goes through the ops inside `forward`.
         """

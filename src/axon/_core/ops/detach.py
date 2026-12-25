@@ -1,1 +1,1 @@
-"""Detach: x.detach(), same value, no gradient"""
+# y = x.detach(), same value, no gradient

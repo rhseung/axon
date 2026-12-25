@@ -1,1 +1,3 @@
-"""Transpose: x.transpose(T, N), ∂L/∂x = g.transpose(T, N)"""
+# y = x.transpose(T, N)
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂x = g.transpose(T, N)

@@ -1,1 +1,4 @@
-"""Div: y = a / b, ∂L/∂a = g / b, ∂L/∂b = -g * a / b**2, i64 / i64 -> f32"""
+# y = a / b, i64 / i64 -> f32
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂a = g / b
+# ∂L/∂b = -g * a / b**2

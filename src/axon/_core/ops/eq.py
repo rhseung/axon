@@ -1,1 +1,1 @@
-"""Eq: a == b, bool mask, no gradient"""
+# y = a == b, bool mask, no gradient

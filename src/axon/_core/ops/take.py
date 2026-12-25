@@ -1,4 +1,3 @@
-"""Take: w.take(idx, V), (V, C) at (B, T) -> (B, T, C), ∂L/∂w[idx] += g
-
-A repeated idx adds up.
-"""
+# y = w.take(idx, V), (V, C) at (B, T) -> (B, T, C)
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂w[idx] += g, a repeated idx adds up

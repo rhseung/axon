@@ -1,1 +1,3 @@
-"""Neg: y = -a, ∂L/∂a = -g"""
+# y = -x
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂x = -g

@@ -1,1 +1,3 @@
-"""Split: x.split(K, sizes), sum(sizes) == K, ∂L/∂x = the g of each part, concatenated"""
+# y1, y2, ... = x.split(K, sizes), sum(sizes) == K
+# L = loss(y1, y2, ...), gi = ∂L/∂yi
+# ∂L/∂x = g1, g2, ... concatenated along K

@@ -1,1 +1,3 @@
-"""Max: y = x.max(K), g goes to the max, shared on ties"""
+# y = x.max(K)
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂x = g at the max, shared on ties, 0 elsewhere

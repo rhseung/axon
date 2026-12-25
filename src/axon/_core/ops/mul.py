@@ -1,4 +1,7 @@
-"""Mul: y = a * b, ∂L/∂a = g * b, ∂L/∂b = g * a"""
+# y = a * b
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂a = g * b
+# ∂L/∂b = g * a
 
 from axon._core.dtype import DType
 from axon._core.op import Op

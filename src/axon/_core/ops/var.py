@@ -1,1 +1,1 @@
-"""Var: mean((x - mean(x))**2) along K, no own backward"""
+# y = x.var(K) = mean((x - mean(x))**2), no own backward

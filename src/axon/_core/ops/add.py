@@ -1,4 +1,7 @@
-"""Add: y = a + b, ∂L/∂a = g, ∂L/∂b = g"""
+# y = a + b
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂a = g
+# ∂L/∂b = g
 
 from axon._core.dtype import DType
 from axon._core.op import Op

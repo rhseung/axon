@@ -1,1 +1,3 @@
-"""Exp: y = e**x, ∂L/∂x = g * y"""
+# y = x.exp()
+# L = loss(y), g = ∂L/∂y
+# ∂L/∂x = g * y
