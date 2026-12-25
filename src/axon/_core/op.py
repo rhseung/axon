@@ -17,6 +17,6 @@ class Op[*In, Out](ABC):
 
         y: output, L: final scalar (loss), g = ∂L/∂y
 
-        Without it, autodiff goes through the ops inside `forward`.
+        Without backward, autodiff goes through the ops inside `forward`.
         """
         raise NotImplementedError(f"{type(self).__name__} has no backward")
