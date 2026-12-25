@@ -35,6 +35,7 @@ class Editor:
             cwd=root,
         )
         self.id, self.version = 0, 1
+        self.lines: list[str] = [*CODE.splitlines()]
         folders = [{"uri": root.as_uri(), "name": "test"}]
         options = {"diagnosticMode": "workspace"}
         self.ask(
@@ -72,11 +73,26 @@ class Editor:
             "end": {"line": line, "character": end},
         }
         self.version += 1
+        old = self.lines[line].encode("utf-16-le")
+        new = old[: 2 * start] + text.encode("utf-16-le") + old[2 * end :]
+        self.lines[line] = new.decode("utf-16-le")
         self.tell(
             "textDocument/didChange",
             textDocument={**self.document, "version": self.version},
             contentChanges=[{"range": where, "text": text}],
         )
+
+    def hover(self, code: str, at: str) -> str:
+        """Over `at` inside `code`, which is on one line."""
+        line = next(i for i, text in enumerate(self.lines) if code in text)
+        head = self.lines[line]
+        col = len(head[: head.index(code) + code.index(at)].encode("utf-16-le")) // 2
+        where = {"line": line, "character": col}
+        match self.ask("textDocument/hover", textDocument=self.document, position=where):
+            case {"contents": {"value": str(text)}}:
+                return text
+            case answer:
+                raise AssertionError(answer)
 
     def errors(self) -> list[object]:
         match self.ask("textDocument/diagnostic", textDocument=self.document):
@@ -116,13 +132,6 @@ def test_shapes_while_editing(editor: Editor) -> None:
     assert editor.errors() == ["invalid-assignment"]  # not `4 * C`
     assert editor.hints()[6] == ": Tensor[f32, B, C]"
     s = CODE.splitlines()[6].index("s =") + 1  # 😀 is 2 columns in UTF-16
-    line = {"line": 6, "character": s}
-    match editor.ask("textDocument/hover", textDocument=editor.document, position=line):
-        case {"contents": {"value": str(text)}}:
-            assert "Tensor[f32, B, C]" in text
-        case answer:
-            pytest.fail(str(answer))
-
     t = s + len("s = x.sum(")
     editor.replace(6, t, t + 1, "C")
     assert editor.hints()[6] == ": Tensor[f32, B, T]"
@@ -130,6 +139,22 @@ def test_shapes_while_editing(editor: Editor) -> None:
     editor.replace(6, t, t + 1, "")
     editor.replace(6, t - 1, t, "")  # x.sum)
     assert "unsupported-operator" not in editor.errors()
+
+
+def test_hover(editor: Editor) -> None:
+    line = CODE.splitlines()[7]
+    assert editor.hover("s = x", "s") == "```python\ns: Tensor[f32, B, C]\n```"
+    total = editor.hover("x.sum(T)", "sum")
+    assert total.startswith("```python\n(B, T, C) -> (B, C)\n```\n---\n")
+    assert "def sum" in total  # ty's part stays
+    assert editor.hover("F = 4", "F").startswith("```python\nF = 4 * C\n```\n---\n")
+    assert "def forward" in editor.hover("def forward", "forward")
+
+    editor.replace(7, 0, len(line), "        bad = x + s")
+    drawing = "```python\n  B, T, C\n+ 1, B, C\n     ^ T != B\n```"
+    assert editor.hover("x + s", "+") == drawing
+    assert editor.hover("x + s", "s").endswith(drawing)
+    assert 7 not in editor.hints()  # not `Unknown` next to the error
 
 
 def test_other_types_stay(editor: Editor) -> None:

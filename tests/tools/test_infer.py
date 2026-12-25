@@ -1,7 +1,7 @@
 from pathlib import Path
 from textwrap import dedent, indent
 
-from axon.tools.engine import Project, Report, Source, infer
+from axon.tools.engine import Project, Report, Source, axis_rules, infer
 
 HEAD = """
 import axon as ax
@@ -286,3 +286,37 @@ def test_columns_after_korean() -> None:
     assert [source.column(1, column, e) for e in ("utf-8", "utf-16", "utf-32")] == [15, 11, 10]
     for encoding, col in (("utf-8", 15), ("utf-16", 11), ("utf-32", 10)):
         assert source.byte_column(1, col, encoding) == column
+
+
+def test_operations(tmp_path: Path) -> None:
+    code = """
+    class Net[C, F = 4 * C](ax.Fn):
+        def forward[B, T, *S](self, x: Tensor[f32, B, T, C], r: Tensor[f32, *S, C]):
+            y = MLP[C]()(x)
+            z = (x  # +
+                + r)
+            w = Linear[C, F]()(r)
+            s = (x) * x.sum(-1)
+            q = 2 * x
+    """
+    report, _ = report_of(tmp_path, HEAD + dedent(code))
+    drawings = [o.drawing for o in report.operations]
+    assert drawings == [
+        "(B, T, C) -> (B, T, C)",
+        "(*S, C) -> (*S, F)",
+        "(B, T, C) -> (B, T)",
+        "  B, T, C\n* 1, B, T\n        ^ C != T",
+        "        2\n* B, T, C\n---------\n  B, T, C",
+    ]
+
+
+def test_axis_rules(tmp_path: Path) -> None:
+    code = """
+    class A[C, N, K = C // N](ax.Fn):
+        def f[B, T, S = T](self): ...
+        def g[K](self): ...
+    """
+    _, source = report_of(tmp_path, dedent(code))
+    assert axis_rules(source, 3) == {"K": "C // N", "S": "T"}
+    assert axis_rules(source, 4) == {}
+    assert axis_rules(source, 1) == {}

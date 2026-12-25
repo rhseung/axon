@@ -20,7 +20,18 @@ class Known:
     is_hint: bool  # false if an axis has no name here, e.g. a default axis of another Fn
 
 
+@dataclass(frozen=True, slots=True)
+class Operation:
+    """What `+`, `sum` or `fc1(...)` does to shapes."""
+
+    span: Span  # the sign or the name
+    whole: Span
+    drawing: str  # (B, T, C) -> (B, C)
+    is_wrong: bool = False
+
+
 @dataclass(slots=True)
 class Report:
     problems: list[Problem] = field(default_factory=list)
     known: list[Known] = field(default_factory=list)
+    operations: list[Operation] = field(default_factory=list)
