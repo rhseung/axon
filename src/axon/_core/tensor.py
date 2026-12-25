@@ -1,21 +1,4 @@
-"""Tensor 와 연산자 dunder. 프리미티브 칸·메서드는 scripts/gen_prims.py 가 생성 영역에 써요.
-
-- 타입: `Tensor[DT, *S]`. dtype 이 첫 인자, 나머지가 축 (`Tensor[f32, B, T, C]`).
-- 축 이름은 `x.shape` 에 있어요: 축마다 Axis(이름 붙은 정수), 이름 없는 원본 데이터는 int.
-  `x.sum(T)` 는 여기서 이름으로 위치를 찾아요 (축과 shape 규칙은 shape.py).
-- 출력은 `Tensor[f32, B=32, D=784]` 다음 줄에 값.
-- 불변이에요. `+=` 같은 제자리 연산은 막아요.
-- 연산자: `+ - * / ** @`, 단항 `-`, 비교 `== != < <= > >=` 는 원소별 bool 마스크.
-  전체 비교는 `x.equal(y)`, `x.allclose(y)` -> bool. Tensor 는 해시가 안 돼요.
-- `bool(t)`, `if t:` 는 원소가 하나일 때만. 스칼라 결과는 0차원 Tensor, Python 값은 `.item()`
-  으로만.
-- Python 숫자는 들어오자마자 상대 텐서에 맞춘 dtype 의 0차원 Tensor 가 돼요. 그래서 프리미티브는
-  Tensor 끼리만 구현해요.
-- NumPy 와 바로 섞으면 오류 (`__array_ufunc__ = None`). 주고받기는
-  `Tensor.from_numpy(a, f32)` / `t.to_numpy()`, `Tensor.from_list([[1, 2]], i64)` / `t.to_list()`.
-
-연산자는 `+` 만 있어요. 나머지는 아직 구현 전이에요.
-"""
+"""Tensor. scripts/gen_prims.py writes the <gen_prims> regions."""
 
 from collections.abc import Sequence
 from types import NotImplementedType
@@ -38,17 +21,14 @@ sum = Primitive()
 
 
 class Tensor[DT: DType, *S]:
-    """값(백엔드의 배열)에 dtype 과 축 이름을 붙여요. 만들 때는 `from_numpy` 나 `from_list` 로."""
-
     __slots__ = ("_data", "_dtype", "_shape")
 
     __hash__: ClassVar[None] = None
 
-    # 없으면 `np.ones(2) + t` 를 NumPy 가 원소마다 t 를 더하는 object 배열로 만들어요
-    __array_ufunc__ = None
+    __array_ufunc__ = None  # else np.ones(2) + t is an object array of tensors
 
     def __init__(self, data: Array, dtype: type[DT], shape: Shape) -> None:
-        """연산이 결과를 감쌀 때 써요. data 의 dtype 과 크기는 부르는 쪽이 맞춰서 줘요."""
+        """For ops. `data` must already have this dtype and shape."""
         self._data = data
         self._dtype = dtype
         self._shape = shape
@@ -63,10 +43,9 @@ class Tensor[DT: DType, *S]:
 
     @staticmethod
     def from_numpy[D: DType, *A](a: np.ndarray, dtype: type[D]) -> Tensor[D, *A]:
-        """복사해 와요. 축에는 이름이 없고, 이름은 Fn 에 들어갈 때 붙어요."""
+        """Copies. Axes get names when a Fn takes the tensor."""
         whole = np.issubdtype(a.dtype, np.integer) or a.dtype == np.bool_
-        # 빈 리스트는 NumPy 가 f64 로 만들지만 버릴 소수점이 없어요
-        if dtype.kind is not Kind.FLOAT and not whole and a.size:
+        if dtype.kind is not Kind.FLOAT and not whole and a.size:  # np.array([]) is f64
             raise TypeError(
                 f"{a.dtype} to {dtype.name} loses values, "
                 f"use .astype({dtype.name}) on a float tensor"
@@ -160,7 +139,6 @@ class Tensor[DT: DType, *S]:
         return f"{self._title()}\n{values}"
 
     def _renamed[*A](self, shape: Shape) -> Tensor[DT, *A]:
-        """값은 같고 축 이름만 다른 텐서. Fn 이 이름 없는 축에 이름을 붙일 때 써요."""
         return Tensor(self._data, self._dtype, shape)
 
     def _title(self) -> str:

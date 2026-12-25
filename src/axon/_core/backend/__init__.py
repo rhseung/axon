@@ -1,4 +1,4 @@
-"""Backend: 배열의 __array_namespace__() (Array API 표준) 로 계산하고, 표준 밖 차이만 여기 둬요."""
+"""Backends: math is Array API (`backend.xp`), only the differences live here."""
 
 from axon._core.backend._array import Array
 from axon._core.backend._backend_of import backend_of

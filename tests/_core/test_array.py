@@ -1,8 +1,4 @@
-"""Array Protocol 이 두 라이브러리의 배열은 받고 다른 값은 막는지 ty 로 봐요.
-
-`# ty: ignore` 가 붙은 줄은 ty 가 꼭 잡아야 하는 줄이에요. pyproject 의 unused-ignore-comment 가
-오류라서, 잡지 못하게 되면 `ty check` 가 실패해요.
-"""
+"""Checked by ty: an unused `ty: ignore` is an error."""
 
 from typing import TYPE_CHECKING
 

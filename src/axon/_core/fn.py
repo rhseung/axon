@@ -1,16 +1,6 @@
-"""Fn: 모델·레이어의 바탕.
+"""Fn: base of models and layers.
 
-- 축은 타입 매개변수, 설정은 생성자 인자: `GPT2[768, 12](layers=12)`, `net.Linear[C, F]()`.
-- forward 는 꼭 써요. `forward[B, T](self, x: Tensor[f32, B, T, C]) -> Tensor[f32, B, T, C]`.
-- 호출하면 입력·출력의 dtype 과 shape 를 타입 힌트와 맞춰 봐요. shape 가 틀리면 ShapeError,
-  dtype 이 틀리면 TypeError.
-- 힌트에는 축 이름만 써요. 축 계산은 매개변수의 기본값으로: `forward[B, T, U = T // 2]`.
-- backward 는 선택이에요. 오버라이드하면 노드 하나로 기록되고, 안 하면 안쪽 연산으로 미분해요.
-- 모드는 컨텍스트 매니저(`with model.train():`), 파라미터 갱신은 `model.update(...)`.
-  update 는 끝에서 새 파라미터로 `backend.compute` 를 불러요
-  (MLX 가 미룬 계산이 스텝마다 쌓이지 않게).
-
-크기 묶기와 호출 검사만 있어요. 파라미터 트리, train, update, backward 는 아직 구현 전이에요.
+TODO: parameter tree, train, update, backward
 """
 
 from collections.abc import Mapping
@@ -28,13 +18,13 @@ class HasForward[F](Protocol):
 
 
 class Fn:
-    _axes: ClassVar[Binding] = Binding({})  # 클래스 축에 묶인 크기. 크기를 준 클래스마다 달라요
+    _axes: ClassVar[Binding] = Binding({})  # sizes of the class axes
     _sized: ClassVar[dict[tuple[type[Fn], str], type[Fn]]] = {}
 
     def __class_getitem__(
         cls, sizes: Slot | Param | tuple[Slot | Param, ...]
     ) -> type[Fn] | GenericAlias:
-        """`MLP[784, 256]`: 축에 크기가 묶인 하위 클래스 `MLP[D=784, H=256]`."""
+        """`MLP[784, 256]` -> subclass `MLP[D=784, H=256]`"""
         sizes = sizes if isinstance(sizes, tuple) else (sizes,)
         params = [p for p in cls.__type_params__ if isinstance(p, TypeVar)]
         if len(sizes) > len(params):
@@ -68,7 +58,7 @@ class Fn:
 
     @property
     def __call__[F](self: HasForward[F]) -> F:
-        """부르는 쪽에서는 forward 와 타입이 같아요. 그래서 `model(x)` 의 shape 를 ty 가 알아요."""
+        """Typed as `forward`, so ty knows the shape of `model(x)`."""
         return cast(F, cast(Fn, self)._run)
 
     def _run(self, *args: object, **kwargs: object) -> object:
@@ -96,7 +86,7 @@ def _bind_class(cls: type[Fn], name: str, axes: Binding) -> type[Fn]:
         for key, value in vars(cls).items()
         if isinstance(value, FunctionType) and key != "__annotate_func__"
     }
-    # class Wide[C](Linear[C, C]) 면 Linear 의 메서드도 크기가 묶인 Linear[C=8, C=8] 에서 찾게 해요
+    # class Wide[C](Linear[C, C]): Wide[8] also inherits from the sized Linear[C=8, C=8]
     parents = [
         base.__origin__[*(axes.found[a][0] if a in axes.found else a for a in base.__args__)]
         for base in vars(cls).get("__orig_bases__", ())
@@ -116,7 +106,7 @@ def _title(cls: type[Fn]) -> str:
 
 def _hints(forward: FunctionType) -> Mapping[str, object]:
     try:
-        return forward.__annotations__  # 처음 한 번만 계산되고 함수에 남아요
+        return forward.__annotations__  # cached by Python
     except TypeError as e:
         raise ShapeError(
             f"{forward.__qualname__}: no axis math in hints, use a default: [T, U = T // 2]"

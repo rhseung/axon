@@ -1,1 +1,1 @@
-"""레이어·활성화·손실 클래스. 하나에 파일 하나."""
+"""Layers, activations, losses."""

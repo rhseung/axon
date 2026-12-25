@@ -1,4 +1,4 @@
-"""MLX: 표준 밖 차이만 (dtype 대응, Metal 에서 f64 오류, bf16 내보내기, 지연 계산, 난수)."""
+"""MLX."""
 
 from collections.abc import Mapping
 
@@ -29,14 +29,14 @@ class MLXBackend(Backend[mx.array, mx.Dtype]):
         return super().dtype(dtype)
 
     def from_numpy(self, a: np.ndarray, dtype: type[DType]) -> mx.array:
-        # 반올림은 NumPy 쪽에서 끝내요. f64 배열을 GPU 로 보내지 않고, 두 백엔드의 값도 같아져요.
+        # round in NumPy: no f64 on the GPU, same values in both backends
         target = self.dtype(dtype)
         return mx.array(np.asarray(a, dtype=NumPyBackend.dtypes[dtype]), dtype=target)
 
     def to_numpy(self, x: mx.array) -> np.ndarray:
-        if x.dtype == mx.bfloat16:  # NumPy 가 모르는 형식이라 비트 그대로 옮겨서 이름만 바꿔요
+        if x.dtype == mx.bfloat16:  # unknown to NumPy, so move the bits
             return np.array(x.view(mx.uint16)).view(NumPyBackend.dtypes[bf16])
-        return np.array(x)  # np.asarray 는 MLX 와 메모리를 나눠 써요
+        return np.array(x)  # np.asarray would share memory
 
     def compute(self, *arrays: mx.array) -> None:
         mx.eval(*arrays)

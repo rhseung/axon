@@ -1,1 +1,1 @@
-"""save, load (safetensors 직접 구현)."""
+"""save, load: own safetensors code."""

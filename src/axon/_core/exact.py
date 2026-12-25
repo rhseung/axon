@@ -1,4 +1,4 @@
-"""Exact: 파생 축(`K = C // N`)을 계산할 때만 쓰는 정수."""
+"""Exact: int for axis defaults (`K = C // N`)."""
 
 from typing import Self
 
@@ -6,10 +6,9 @@ from axon._core.shape import ShapeError
 
 
 class Exact(int):
-    """`//` 가 나누어떨어지지 않으면 내림하지 않고 ShapeError 를 내요.
+    """`//` with a remainder is a ShapeError, also in `2 * C // 3`.
 
-    `2 * C // 3` 처럼 곱한 다음에 나눠도 잡도록 `+ - *` 의 결과도 Exact 예요. Axis 자체를 이렇게
-    만들지 않은 건, forward 본문의 `T // 2` 는 보통 정수 계산처럼 내림해야 해서예요.
+    Not part of Axis: `T // 2` in a forward body rounds down as usual.
     """
 
     def __add__(self, other: int) -> Self:

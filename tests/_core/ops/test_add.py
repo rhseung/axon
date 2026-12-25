@@ -1,5 +1,3 @@
-"""`a + b` 의 값, dtype, 축 이름. 이후 연산 테스트의 본보기예요."""
-
 import numpy as np
 import pytest
 
@@ -34,10 +32,10 @@ def test_inside_fn(backend: Backend) -> None:
         b: Tensor[f32, K]
 
         def forward[B](self, x: Tensor[f32, B, K]) -> Tensor[f32, B, K]:
-            return x + self.b  # ty 도 (B, K) + (K,) 를 (B, K) 로 읽어요
+            return x + self.b  # (B, K) + (K,)
 
     model = Shift[3]()
-    model.b = make(backend, [10, 20, 30], f32, 3)  # 이름 없는 상수도 바로 더할 수 있어요
+    model.b = make(backend, [10, 20, 30], f32, 3)  # unnamed
     y = model(make(backend, [[1, 2, 3], [4, 5, 6]], f32, 2, 3))
     assert y.to_list() == [[11, 22, 33], [14, 25, 36]]
     assert repr(y.shape) == "(B=2, K=3)"
@@ -65,12 +63,12 @@ def test_dtype(backend: Backend, a: type[DType], b: type[DType], expected: type[
         make(backend, [1, 0], b, B) + make(backend, [1, 1], a, B),
     ):
         assert y.dtype is expected
-        assert backend.dtype_of(y._data) is expected  # 표시만 바뀌고 값은 옛 dtype 이면 안 돼요
+        assert backend.dtype_of(y._data) is expected  # the data too, not only the label
         assert y.to_list() == ([True, True] if expected is bool_ else [2, 1])
 
 
 def test_adds_after_promotion(backend: Backend) -> None:
-    big = 2**31 - 1  # i32 로 먼저 더하면 넘쳐요
+    big = 2**31 - 1  # overflows if added as i32
     y = make(backend, [big], i32, 1) + make(backend, [1], i64, 1)  # ty: ignore[unsupported-operator]
     assert y.to_list() == [2**31]
 
@@ -114,9 +112,9 @@ def test_scalars_stay_tensors(backend: Backend) -> None:
 def test_only_tensors_and_numbers() -> None:
     x = Tensor.from_list([1.0, 2.0], f64)
     for other in (np.ones(2), [1, 2], None):
-        with pytest.raises(TypeError):  # 문구는 상대 타입마다 달라요
+        with pytest.raises(TypeError):  # the message depends on `other`
             x + other  # ty: ignore[unsupported-operator]
-        with pytest.raises(TypeError):  # 문구는 상대 타입마다 달라요
+        with pytest.raises(TypeError):  # the message depends on `other`
             other + x  # ty: ignore[unsupported-operator]
 
 

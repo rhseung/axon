@@ -1,1 +1,4 @@
-"""seed 스코프 (contextvars) 와 다음 key 꺼내기."""
+"""seed scope (contextvars), next key.
+
+key = mix(seed, count). Philox(counter=count) gives overlapping streams.
+"""

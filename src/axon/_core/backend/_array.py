@@ -1,4 +1,4 @@
-"""Array: 백엔드 배열이 갖춰야 할 모양."""
+"""Array: what every backend's array has."""
 
 from types import EllipsisType, ModuleType
 from typing import Protocol, Self

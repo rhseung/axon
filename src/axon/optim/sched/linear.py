@@ -1,4 +1,1 @@
-"""linear: 시작 lr 에서 끝 lr 로 곧게. step -> lr 함수를 돌려줘요 (인자는 구현하면서 정해요)
-
-아직 구현 전이에요. 같이 써요.
-"""
+"""linear: straight from one lr to another. TODO: arguments"""
