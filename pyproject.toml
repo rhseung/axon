@@ -8,7 +8,6 @@ requires-python = ">=3.14"
 dependencies = [
     "numpy>=2.5",
     "ml-dtypes>=0.7",  # bf16 in NumPy, CuPy
-    "sympy>=1.14",
     "ty==1.5.0",  # ax check and ax server read its output
 ]
 
