@@ -12,12 +12,13 @@ from pathlib import Path
 
 CORE = Path(__file__).parents[1] / "src/axon/_core"
 
-# Op -> dunder, symbol, dtypes of `D`
+# Op -> dunder, symbol, dtypes of `D`, int {symbol} int
 OPERATORS = {
-    "Add": ("add", "+", "DType"),
-    "Sub": ("sub", "-", "Num"),
-    "Mul": ("mul", "*", "DType"),
-    "Div": ("truediv", "/", "Float"),
+    "Add": ("add", "+", "DType", "i64"),
+    "Sub": ("sub", "-", "Num", "i64"),
+    "Mul": ("mul", "*", "DType", "i64"),
+    "Div": ("truediv", "/", "Float", "f32"),
+    "Pow": ("pow", "**", "Float", None),
 }
 COMPARISONS = {
     "Eq": ("eq", "=="),
@@ -28,6 +29,7 @@ COMPARISONS = {
     "Ge": ("ge", ">="),
 }
 SIGNS = {"Neg": ("neg", "-")}
+ELEMENTWISE = {"Exp", "Log", "Sqrt", "Tanh"}
 REDUCTIONS = {"Sum"}
 
 # {name} is add or radd
@@ -68,7 +70,9 @@ BODY = """
 REFLECTED = """
     @overload
     def __r{name}__[D: {bound}](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
-    def __r{name}__[D: DType](self, other: float, /) -> Tensor[D, *S]:
+"""
+REFLECTED_BODY = """
+    def __r{name}__[D: {all}](self{me}, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else {slot}.op()(lifted, self)
 
@@ -94,6 +98,11 @@ EQUALITY = {"eq", "ne"}  # Python answers False or True instead of an error
 
 SIGN = """
     def __{name}__[N: Num](self: Tensor[N, *S]) -> Tensor[N, *S]:
+        return {slot}.op()(self)
+"""
+
+UNARY = """
+    def {slot}[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return {slot}.op()(self)
 """
 
@@ -159,9 +168,11 @@ def {slot}[D: {bound}, B, K](
     assert_type(x {symbol} b, Tensor[D, B, K])
     assert_type(b {symbol} x, Tensor[D, B, K])
     assert_type(x {symbol} m, Tensor[D, B, K])
+"""
+INT_PROBE = """
     assert_type(m {symbol} 1.5, Tensor[f32, B, K])
-    assert_type(1 {symbol} m, Tensor[{int}, B, K])
-    assert_type(i {symbol} 1, Tensor[{int}, B, K])
+    assert_type(1 {symbol} m, Tensor[{whole}, B, K])
+    assert_type(i {symbol} 1, Tensor[{whole}, B, K])
 """
 
 COMPARISON_PROBE = """
@@ -175,6 +186,11 @@ def {slot}[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_,
 SIGN_PROBE = """
 def {slot}[N: Num, B](x: Tensor[N, B]) -> None:
     assert_type({symbol}x, Tensor[N, B])
+"""
+
+UNARY_PROBE = """
+def {slot}[F: Float, B](x: Tensor[F, B]) -> None:
+    assert_type(x.{slot}(), Tensor[F, B])
 """
 
 REDUCTION_PROBE = """
@@ -202,16 +218,19 @@ def replace_region(text: str, region: str, body: str) -> str:
     return text
 
 
-def operator(slot: str, name: str, symbol: str, bound: str) -> str:
-    numbers, ints = (INT_NUMBER, INT_INT) if name == "truediv" else (MASK_NUMBER, "")
+def operator(slot: str, name: str, symbol: str, bound: str, whole: str | None) -> str:
     names = {"slot": slot, "name": name, "symbol": symbol, "bound": bound}
     names["other"] = "Num" if bound == "DType" else bound
+    if whole is None:  # a single __rpow__, so no overloads
+        numbers = ints = reflected = ""
+        names |= {"all": bound, "me": ": Tensor[D, *S]"}
+    else:
+        numbers, ints = (INT_NUMBER, INT_INT) if whole == "f32" else (MASK_NUMBER, "")
+        reflected = numbers.format(name=f"r{name}") + REFLECTED.format(**names).lstrip("\n")
+        names |= {"all": "DType", "me": ""}
     parts = [numbers, OPERATOR, ints, BODY]
-    return (
-        "".join(part.format(**names).lstrip("\n") for part in parts)
-        + numbers.format(name=f"r{name}")
-        + REFLECTED.format(**names).lstrip("\n")
-    )
+    forward = "".join(part.format(**names).lstrip("\n") for part in parts)
+    return f"{forward}{reflected or '\n'}{REFLECTED_BODY.format(**names).lstrip('\n')}\n"
 
 
 def comparison(slot: str, name: str, symbol: str) -> str:
@@ -229,6 +248,9 @@ def generate(ops: dict[str, str]) -> dict[Path, str]:
         if op in REDUCTIONS:
             methods += REDUCTION.format(slot=slot)
             probes += REDUCTION_PROBE.format(slot=slot)
+        elif op in ELEMENTWISE:
+            methods += UNARY.format(slot=slot)
+            probes += UNARY_PROBE.format(slot=slot)
         elif op in METHODS:
             method, probe = METHODS[op]
             methods += method
@@ -242,10 +264,11 @@ def generate(ops: dict[str, str]) -> dict[Path, str]:
             operators += SIGN.format(slot=slot, name=name)
             probes += SIGN_PROBE.format(slot=slot, symbol=symbol)
         else:
-            operators += operator(slot, *OPERATORS[op])
-            whole = "f32" if op == "Div" else "i64"
-            _, symbol, bound = OPERATORS[op]
-            probes += PROBE.format(slot=slot, symbol=symbol, bound=bound, int=whole)
+            name, symbol, bound, whole = OPERATORS[op]
+            operators += operator(slot, name, symbol, bound, whole)
+            probes += PROBE.format(slot=slot, symbol=symbol, bound=bound)
+            if whole:
+                probes += INT_PROBE.format(symbol=symbol, whole=whole).lstrip("\n")
 
     tensor = replace_region((CORE / "tensor.py").read_text(), "slots", slots)
     tensor = replace_region(tensor, "operators", operators.lstrip("\n") + "\n")

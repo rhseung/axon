@@ -87,3 +87,8 @@ def promote_scalar(a: type[DType], number: bool | int | float) -> type[DType]:
     if b.kind <= a.kind:
         return a
     return promote(a, b)
+
+
+def require_float(dtype: type[DType], op: str) -> None:
+    if dtype.kind is not Kind.FLOAT:
+        raise TypeError(f"{op} of {dtype.name}: use .astype(f32)")

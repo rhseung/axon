@@ -49,6 +49,10 @@ def eq[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, 
     _ = x == b  # shape unknown to ty
 
 
+def exp[F: Float, B](x: Tensor[F, B]) -> None:
+    assert_type(x.exp(), Tensor[F, B])
+
+
 def ge[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K]) -> None:
     assert_type(x >= x, Tensor[bool_, B, K])
     assert_type(x >= 1, Tensor[bool_, B, K])
@@ -68,6 +72,10 @@ def le[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, 
     assert_type(x <= 1, Tensor[bool_, B, K])
     assert_type(x <= m, Tensor[bool_, B, K])
     _ = x <= b  # shape unknown to ty
+
+
+def log[F: Float, B](x: Tensor[F, B]) -> None:
+    assert_type(x.log(), Tensor[F, B])
 
 
 def lt[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K]) -> None:
@@ -102,6 +110,21 @@ def neg[N: Num, B](x: Tensor[N, B]) -> None:
     assert_type(-x, Tensor[N, B])
 
 
+def pow[D: Float, B, K](
+    x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
+) -> None:
+    assert_type(x**x, Tensor[D, B, K])
+    assert_type(x**1, Tensor[D, B, K])
+    assert_type(1**x, Tensor[D, B, K])
+    assert_type(x**b, Tensor[D, B, K])
+    assert_type(b**x, Tensor[D, B, K])
+    assert_type(x**m, Tensor[D, B, K])
+
+
+def sqrt[F: Float, B](x: Tensor[F, B]) -> None:
+    assert_type(x.sqrt(), Tensor[F, B])
+
+
 def sub[D: Num, B, K](
     x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
 ) -> None:
@@ -120,6 +143,10 @@ def sum[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, B]:
     assert_type(x.sum(), Tensor[DT])
     x.sum(-1, keep=True)
     return x.sum(K)
+
+
+def tanh[F: Float, B](x: Tensor[F, B]) -> None:
+    assert_type(x.tanh(), Tensor[F, B])
 
 
 def where[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K], m: Tensor[bool_, B, K]) -> None:

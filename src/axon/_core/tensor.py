@@ -19,15 +19,20 @@ astype = Primitive()
 detach = Primitive()
 div = Primitive()
 eq = Primitive()
+exp = Primitive()
 ge = Primitive()
 gt = Primitive()
 le = Primitive()
+log = Primitive()
 lt = Primitive()
 mul = Primitive()
 ne = Primitive()
 neg = Primitive()
+pow = Primitive()
+sqrt = Primitive()
 sub = Primitive()
 sum = Primitive()
+tanh = Primitive()
 where = Primitive()
 # </gen_prims: slots>
 
@@ -332,6 +337,37 @@ class Tensor[DT: DType, *S]:
         return neg.op()(self)
 
     @overload
+    def __pow__[D: Float](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[D, *S]: ...
+    @overload  # (B, K) ** (K,)
+    def __pow__[D: Float, A, *R](
+        self: Tensor[D, A, *R], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, A, *R]: ...
+    @overload  # (K,) ** (B, K)
+    def __pow__[D: Float, A, *R](
+        self: Tensor[D, *R], other: Tensor[D, A, *R] | Tensor[bool_, A, *R], /
+    ) -> Tensor[D, A, *R]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __pow__[D: Float, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, *O]: ...
+    @overload
+    def __pow__[D: Float, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[D, *O]: ...
+    def __pow__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else pow.op()(self, lifted)
+
+    def __rpow__[D: Float](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else pow.op()(lifted, self)
+
+    def __ipow__(self, other: Never, /) -> Never:  # else Python runs x = x ** y
+        raise TypeError("Tensor is immutable")
+
+    @overload
     def __sub__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
     @overload
     def __sub__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
@@ -381,12 +417,24 @@ class Tensor[DT: DType, *S]:
     def detach(self) -> Tensor[DT, *S]:
         return detach.op()(self)
 
+    def exp[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
+        return exp.op()(self)
+
+    def log[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
+        return log.op()(self)
+
+    def sqrt[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
+        return sqrt.op()(self)
+
     @overload
     def sum(self) -> Tensor[DT]: ...
     @overload  # ty can't drop an axis, so *O is unknown
     def sum[*O](self, axis: int | TypeVar, *, keep: bool = False) -> Tensor[DT, *O]: ...
     def sum[*O](self, axis: int | TypeVar | None = None, *, keep: bool = False) -> Tensor[DT, *O]:
         return sum.op(axis, keep=keep)(self)
+
+    def tanh[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
+        return tanh.op()(self)
 
     @overload
     def where(self, cond: Tensor[bool_, *S], other: Tensor[DT, *S] | float) -> Tensor[DT, *S]: ...
