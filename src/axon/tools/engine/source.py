@@ -51,6 +51,17 @@ class Source:
                 return None
         return None
 
+    def sign_span(self, left: ast.expr, right: ast.expr, sign: str) -> Span | None:
+        """`+` between two operands. Parentheses, comments and line ends may be there too."""
+        _, _, line, col = Span.of(left)
+        end = Span.of(right)[:2]
+        while (line, col) < end:
+            head, _, _ = self.lines[line - 1].encode()[col:].partition(b"#")
+            if (at := head.find(sign.encode())) >= 0:
+                return Span(line, col + at, line, col + at + len(sign))
+            line, col = line + 1, 0
+        return None
+
     def column(self, line: int, col: int, encoding: str) -> int:
         """UTF-8 byte column -> column in `encoding`."""
         head = self.lines[line - 1].encode()[:col].decode(errors="ignore")
