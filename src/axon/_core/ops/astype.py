@@ -1,1 +1,1 @@
-"""AsType: x.astype(f16), gx = g.astype(x.dtype)"""
+"""AsType: x.astype(f16), ∂L/∂x = g.astype(x.dtype)"""

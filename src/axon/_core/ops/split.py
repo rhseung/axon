@@ -1,1 +1,1 @@
-"""Split: x.split(K, sizes), sum(sizes) == K, gx = the g of each part, concatenated"""
+"""Split: x.split(K, sizes), sum(sizes) == K, ∂L/∂x = the g of each part, concatenated"""

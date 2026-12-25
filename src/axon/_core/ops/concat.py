@@ -1,1 +1,1 @@
-"""Concat: a.concat(b, K), ga, gb = g cut along K"""
+"""Concat: a.concat(b, K), ∂L/∂a, ∂L/∂b = g cut along K"""

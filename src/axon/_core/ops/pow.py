@@ -1,1 +1,1 @@
-"""Pow: y = a**b, ga = g * b * a**(b - 1), gb = g * y * ln(a) for a > 0"""
+"""Pow: y = a**b, ∂L/∂a = g * b * a**(b - 1), ∂L/∂b = g * y * ln(a) for a > 0"""

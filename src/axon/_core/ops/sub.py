@@ -1,1 +1,1 @@
-"""Sub: y = a - b, ga = g, gb = -g, bool_ - bool_ is an error"""
+"""Sub: y = a - b, ∂L/∂a = g, ∂L/∂b = -g, bool_ - bool_ is an error"""

@@ -1,1 +1,1 @@
-"""Exp: y = e**x, gx = g * y"""
+"""Exp: y = e**x, ∂L/∂x = g * y"""

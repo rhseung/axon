@@ -1,1 +1,1 @@
-"""Where: x.where(cond, other), gx = g * cond, gother = g * (not cond)"""
+"""Where: x.where(cond, other), ∂L/∂x = g * cond, ∂L/∂other = g * (not cond)"""

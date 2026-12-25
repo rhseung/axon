@@ -1,1 +1,1 @@
-"""Reshape: x.reshape(B, T, N, K), gx = g in the shape of x"""
+"""Reshape: x.reshape(B, T, N, K), ∂L/∂x = g in the shape of x"""

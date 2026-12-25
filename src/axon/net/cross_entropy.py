@@ -1,1 +1,1 @@
-"""CrossEntropy: (B, K) logits, (B,) i64 labels -> (), backward: gz, None"""
+"""CrossEntropy: (B, K) logits, (B,) i64 labels -> (), backward: ∂L/∂z, None"""

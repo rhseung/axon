@@ -1,1 +1,1 @@
-"""Transpose: x.transpose(T, N), gx = g.transpose(T, N)"""
+"""Transpose: x.transpose(T, N), ∂L/∂x = g.transpose(T, N)"""

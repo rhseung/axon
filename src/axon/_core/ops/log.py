@@ -1,1 +1,1 @@
-"""Log: y = ln(x), gx = g / x"""
+"""Log: y = ln(x), ∂L/∂x = g / x"""

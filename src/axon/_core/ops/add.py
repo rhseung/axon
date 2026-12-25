@@ -1,4 +1,4 @@
-"""Add: y = a + b, ga = g, gb = g"""
+"""Add: y = a + b, ∂L/∂a = g, ∂L/∂b = g"""
 
 from axon._core.dtype import DType
 from axon._core.op import Op
