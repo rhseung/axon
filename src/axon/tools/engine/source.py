@@ -5,6 +5,8 @@ import re
 from functools import cached_property
 from typing import NamedTuple
 
+LINE_END = re.compile(r"\r\n|\r|\n")
+
 
 class Span(NamedTuple):
     """Lines from 1, columns from 0 in UTF-8 bytes, like `ast`."""
@@ -30,7 +32,7 @@ class Source:
 
     @cached_property
     def lines(self) -> list[str]:
-        return re.split(r"\r\n|\r|\n", self.text)
+        return LINE_END.split(self.text)
 
     @cached_property
     def tree(self) -> ast.Module | None:
@@ -57,25 +59,31 @@ class Source:
     def byte_column(self, line: int, col: int, encoding: str) -> int:
         """Column in `encoding` -> UTF-8 byte column."""
         text = self.lines[line - 1] if line <= len(self.lines) else ""
-        return len(text[: self.index(text, col, encoding)].encode())
+        return len(text[: _index(text, col, encoding)].encode())
 
-    @staticmethod
-    def index(text: str, col: int, encoding: str) -> int:
-        """Column in `encoding` -> index into `text`."""
-        if text.isascii() or encoding == "utf-32":
-            return min(col, len(text))
-        at = 0
-        for i, char in enumerate(text):
-            if at >= col:
-                return i
-            at += _length(char, encoding)
-        return len(text)
+    def offset(self, line: int, col: int, encoding: str) -> int:
+        """Line from 1 and column in `encoding` -> index into the whole text."""
+        starts = [0, *(m.end() for m in LINE_END.finditer(self.text))]
+        if line > len(starts):
+            return len(self.text)
+        return starts[line - 1] + _index(self.lines[line - 1], col, encoding)
 
 
 def type_params(
     node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef,
 ) -> dict[str, ast.TypeVar | ast.TypeVarTuple]:
     return {p.name: p for p in node.type_params if isinstance(p, (ast.TypeVar, ast.TypeVarTuple))}
+
+
+def _index(text: str, col: int, encoding: str) -> int:
+    if text.isascii() or encoding == "utf-32":
+        return min(col, len(text))
+    at = 0
+    for i, char in enumerate(text):
+        if at >= col:
+            return i
+        at += _length(char, encoding)
+    return len(text)
 
 
 def _length(text: str, encoding: str) -> int:

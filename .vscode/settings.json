@@ -5,6 +5,7 @@
   "python.languageServer": "None",
   "ty.diagnosticMode": "workspace",
   "ty.importStrategy": "fromEnvironment",
+  "ty.path": [".venv/bin/ax-ty"], // ty + shapes. Without it the extension runs plain ty
   // ruff: 저장할 때 포맷 + import 정리 + 고칠 수 있는 린트 고치기
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",

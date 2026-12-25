@@ -1,1 +1,1 @@
-"""Shape tools: `ax check`."""
+"""Shape tools: `ax check`, `ax server`."""
