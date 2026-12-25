@@ -6,7 +6,7 @@ from collections.abc import Iterator, Mapping
 from types import GenericAlias
 from typing import Self, TypeVar, TypeVarTuple, Unpack
 
-from axon._core.dtype import DTYPES, DType
+from axon._core.dtype import DTYPES, DType, Float, Int, Num
 from axon._core.shape import Shape
 from axon._core.tensor import Tensor
 from axon.tools.engine.project import AXON, Module, Project
@@ -76,7 +76,7 @@ class Names(ABC):
         if module.path == TENSOR and name == "Tensor":
             return Tensor
         if module.path == DTYPE:
-            for dtype in (DType, *DTYPES):
+            for dtype in (DType, Num, Int, Float, *DTYPES):
                 if dtype.__name__ == name:
                     return dtype
         stmts = module.defs.get(name, [])

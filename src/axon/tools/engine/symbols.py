@@ -9,7 +9,7 @@ from types import new_class
 
 import numpy as np
 
-from axon._core.dtype import DType, Kind, f64
+from axon._core.dtype import DTYPES, DType, Kind, f64
 from axon._core.shape import Axis, Shape
 from axon._core.tensor import Tensor
 
@@ -61,7 +61,8 @@ class _DTypeVar(DType, kind=Kind.FLOAT, digits=f64.digits, exp=f64.exp): ...
 
 
 def is_dtype_var(dtype: type[DType]) -> bool:
-    return issubclass(dtype, _DTypeVar)
+    """Also the bounds: `Tensor[DType, B]`."""
+    return dtype not in DTYPES
 
 
 def stand_in(dtype: type[DType], shape: Shape) -> AnyTensor:

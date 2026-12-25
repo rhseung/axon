@@ -1,20 +1,14 @@
 import numpy as np
 import pytest
+from helpers import make
 
 import axon as ax
-from axon import DType, Shape, Tensor, bf16, bool_, f16, f32, f64, i32, i64
+from axon import DType, Tensor, bf16, bool_, f16, f32, f64, i32, i64
 from axon._core.backend import Backend
 from axon._core.ops.add import Add
 from axon._core.shape import Axis, ShapeError
-from axon._core.tensor import Values
 
 B, T, K = Axis("B", 2), Axis("T", 2), Axis("K", 3)
-
-
-def make[D: DType, *S](
-    backend: Backend, values: Values | float, dtype: type[D], *shape: int
-) -> Tensor[D, *S]:
-    return Tensor(backend.from_numpy(np.array(values), dtype), dtype, Shape(shape))
 
 
 def test_adds_by_axis_name(backend: Backend) -> None:

@@ -1,21 +1,14 @@
-import numpy as np
 import pytest
+from helpers import make
 
 import axon as ax
-from axon import DType, Shape, Tensor, bf16, bool_, f32, i32
+from axon import DType, Tensor, bf16, bool_, f32, i32
 from axon._core.backend import Backend
 from axon._core.ops.sum import Sum
 from axon._core.shape import Axis, ShapeError
-from axon._core.tensor import Values
 
 B, K, T = Axis("B", 2), Axis("K", 3), Axis("T", 2)
 X = [[1, 2, 3], [4, 5, 6]]
-
-
-def make[D: DType, *S](
-    backend: Backend, values: Values | float, dtype: type[D], *shape: int
-) -> Tensor[D, *S]:
-    return Tensor(backend.from_numpy(np.array(values), dtype), dtype, Shape(shape))
 
 
 @pytest.mark.parametrize("dtype", [f32, i32])

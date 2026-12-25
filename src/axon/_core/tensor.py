@@ -7,7 +7,7 @@ from typing import ClassVar, Never, TypeVar, overload
 import numpy as np
 
 from axon._core.backend import Array, backend_of, load
-from axon._core.dtype import DType, Kind, promote_scalar
+from axon._core.dtype import DType, Float, Int, Kind, Num, bool_, f32, i64, promote_scalar
 from axon._core.primitive import Primitive
 from axon._core.shape import Shape
 
@@ -15,7 +15,10 @@ type Values = Sequence[float | Values]
 
 # <gen_prims: slots>
 add = Primitive()
+div = Primitive()
 mul = Primitive()
+neg = Primitive()
+sub = Primitive()
 sum = Primitive()
 # </gen_prims: slots>
 
@@ -76,16 +79,40 @@ class Tensor[DT: DType, *S]:
 
     # <gen_prims: operators>
     @overload
-    def __add__(self, other: Tensor[DT, *S] | float, /) -> Tensor[DT, *S]: ...
+    def __add__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
+    @overload
+    def __add__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __add__[D: DType](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[D, *S]: ...
     @overload  # (B, K) + (K,)
-    def __add__[A, *R](self: Tensor[DT, A, *R], other: Tensor[DT, *R], /) -> Tensor[DT, A, *R]: ...
+    def __add__[D: DType, A, *R](
+        self: Tensor[D, A, *R], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, A, *R]: ...
     @overload  # (K,) + (B, K)
-    def __add__[A, *R](self: Tensor[DT, *R], other: Tensor[DT, A, *R], /) -> Tensor[DT, A, *R]: ...
-    def __add__[*R, *O](self, other: Tensor[DT, *R] | float, /) -> Tensor[DT, *O]:
+    def __add__[D: DType, A, *R](
+        self: Tensor[D, *R], other: Tensor[D, A, *R] | Tensor[bool_, A, *R], /
+    ) -> Tensor[D, A, *R]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __add__[D: DType, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, *O]: ...
+    @overload
+    def __add__[D: Num, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[D, *O]: ...
+    def __add__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else add.op()(self, lifted)
 
-    def __radd__(self, other: float, /) -> Tensor[DT, *S]:
+    @overload
+    def __radd__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
+    @overload
+    def __radd__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __radd__[D: DType](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
+    def __radd__[D: DType](self, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else add.op()(lifted, self)
 
@@ -93,20 +120,135 @@ class Tensor[DT: DType, *S]:
         raise TypeError("Tensor is immutable")
 
     @overload
-    def __mul__(self, other: Tensor[DT, *S] | float, /) -> Tensor[DT, *S]: ...
+    def __truediv__[I: Int | bool_](self: Tensor[I, *S], other: int, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __truediv__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __truediv__[D: Float](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[D, *S]: ...
+    @overload  # (B, K) / (K,)
+    def __truediv__[D: Float, A, *R](
+        self: Tensor[D, A, *R], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, A, *R]: ...
+    @overload  # (K,) / (B, K)
+    def __truediv__[D: Float, A, *R](
+        self: Tensor[D, *R], other: Tensor[D, A, *R] | Tensor[bool_, A, *R], /
+    ) -> Tensor[D, A, *R]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __truediv__[D: Float, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, *O]: ...
+    @overload
+    def __truediv__[D: Float, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[D, *O]: ...
+    @overload
+    def __truediv__[I: Int | bool_, J: Int | bool_, *R, *O](
+        self: Tensor[I, *S], other: Tensor[J, *R], /
+    ) -> Tensor[f32, *O]: ...
+    def __truediv__[D: DType, E: DType, *R, *O](
+        self, other: Tensor[D, *R] | float, /
+    ) -> Tensor[E, *O]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else div.op()(self, lifted)
+
+    @overload
+    def __rtruediv__[I: Int | bool_](self: Tensor[I, *S], other: int, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __rtruediv__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __rtruediv__[D: Float](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
+    def __rtruediv__[D: DType](self, other: float, /) -> Tensor[D, *S]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else div.op()(lifted, self)
+
+    def __itruediv__(self, other: Never, /) -> Never:  # else Python runs x = x / y
+        raise TypeError("Tensor is immutable")
+
+    @overload
+    def __mul__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
+    @overload
+    def __mul__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __mul__[D: DType](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[D, *S]: ...
     @overload  # (B, K) * (K,)
-    def __mul__[A, *R](self: Tensor[DT, A, *R], other: Tensor[DT, *R], /) -> Tensor[DT, A, *R]: ...
+    def __mul__[D: DType, A, *R](
+        self: Tensor[D, A, *R], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, A, *R]: ...
     @overload  # (K,) * (B, K)
-    def __mul__[A, *R](self: Tensor[DT, *R], other: Tensor[DT, A, *R], /) -> Tensor[DT, A, *R]: ...
-    def __mul__[*R, *O](self, other: Tensor[DT, *R] | float, /) -> Tensor[DT, *O]:
+    def __mul__[D: DType, A, *R](
+        self: Tensor[D, *R], other: Tensor[D, A, *R] | Tensor[bool_, A, *R], /
+    ) -> Tensor[D, A, *R]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __mul__[D: DType, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, *O]: ...
+    @overload
+    def __mul__[D: Num, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[D, *O]: ...
+    def __mul__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else mul.op()(self, lifted)
 
-    def __rmul__(self, other: float, /) -> Tensor[DT, *S]:
+    @overload
+    def __rmul__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
+    @overload
+    def __rmul__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __rmul__[D: DType](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
+    def __rmul__[D: DType](self, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else mul.op()(lifted, self)
 
     def __imul__(self, other: Never, /) -> Never:  # else Python runs x = x * y
+        raise TypeError("Tensor is immutable")
+
+    def __neg__[N: Num](self: Tensor[N, *S]) -> Tensor[N, *S]:
+        return neg.op()(self)
+
+    @overload
+    def __sub__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
+    @overload
+    def __sub__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __sub__[D: Num](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[D, *S]: ...
+    @overload  # (B, K) - (K,)
+    def __sub__[D: Num, A, *R](
+        self: Tensor[D, A, *R], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, A, *R]: ...
+    @overload  # (K,) - (B, K)
+    def __sub__[D: Num, A, *R](
+        self: Tensor[D, *R], other: Tensor[D, A, *R] | Tensor[bool_, A, *R], /
+    ) -> Tensor[D, A, *R]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __sub__[D: Num, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[D, *O]: ...
+    @overload
+    def __sub__[D: Num, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[D, *O]: ...
+    def __sub__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else sub.op()(self, lifted)
+
+    @overload
+    def __rsub__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
+    @overload
+    def __rsub__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
+    @overload
+    def __rsub__[D: Num](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
+    def __rsub__[D: DType](self, other: float, /) -> Tensor[D, *S]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else sub.op()(lifted, self)
+
+    def __isub__(self, other: Never, /) -> Never:  # else Python runs x = x - y
         raise TypeError("Tensor is immutable")
 
     # </gen_prims: operators>
@@ -142,4 +284,4 @@ class Tensor[DT: DType, *S]:
         return Tensor(self._data, self._dtype, shape)
 
     def _title(self) -> str:
-        return f"Tensor[{', '.join([self._dtype.name, *map(str, self._shape)])}]"
+        return f"Tensor[{', '.join([self._dtype.__name__, *map(str, self._shape)])}]"

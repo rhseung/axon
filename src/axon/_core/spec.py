@@ -1,6 +1,6 @@
 """Spec: a Tensor without data."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import cast, overload
 
 from axon._core.backend import Array, Backend, Namespace, backend_of
@@ -14,6 +14,7 @@ class Spec[DT: DType, *S]:
     dtype: type[DT]
     shape: Shape
     backend: Backend
+    common: type[DType]  # what `cast` makes of the inputs, `dtype` unless `to` changed it
 
     @overload
     @staticmethod
@@ -40,7 +41,11 @@ class Spec[DT: DType, *S]:
             dtype = cast("type[D]", promote(a.dtype, b.dtype, op))
         if shape is None:
             shape = a.shape if b is None else broadcast(a.shape, b.shape, op)
-        return Spec(dtype, shape, backend_of(a._data))
+        return Spec(dtype, shape, backend_of(a._data), dtype)
+
+    def to[D: DType](self, dtype: type[D]) -> Spec[D, *S]:
+        """Another result dtype: i64 / i64 -> f32."""
+        return replace(cast("Spec[D, *S]", self), dtype=dtype)
 
     @property
     def xp(self) -> Namespace[Array, object]:
@@ -53,7 +58,7 @@ class Spec[DT: DType, *S]:
         self, x: Tensor[D, *A], y: Tensor[E, *B], /
     ) -> tuple[Array, Array]: ...
     def cast[D: DType, *A](self, *xs: Tensor[D, *A]) -> Array | tuple[Array, ...]:
-        out = tuple(self.backend.cast(x._data, self.dtype) for x in xs)
+        out = tuple(self.backend.cast(x._data, self.common) for x in xs)
         return out[0] if len(out) == 1 else out
 
     def wrap(self, data: Array) -> Tensor[DT, *S]:

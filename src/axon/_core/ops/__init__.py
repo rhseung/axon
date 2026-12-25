@@ -2,9 +2,15 @@
 
 from axon._core import tensor
 from axon._core.ops.add import Add
+from axon._core.ops.div import Div
 from axon._core.ops.mul import Mul
+from axon._core.ops.neg import Neg
+from axon._core.ops.sub import Sub
 from axon._core.ops.sum import Sum
 
 tensor.add.op = Add
+tensor.div.op = Div
 tensor.mul.op = Mul
+tensor.neg.op = Neg
+tensor.sub.op = Sub
 tensor.sum.op = Sum

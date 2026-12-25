@@ -2,24 +2,68 @@
 
 from typing import assert_type
 
-from axon._core.dtype import DType
+from axon._core.dtype import DType, Float, Num, bool_, f32, i64
 from axon._core.tensor import Tensor
 
 
-def add[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K]) -> None:
-    assert_type(x + x, Tensor[DT, B, K])
-    assert_type(x + 1, Tensor[DT, B, K])
-    assert_type(1 + x, Tensor[DT, B, K])
-    assert_type(x + b, Tensor[DT, B, K])
-    assert_type(b + x, Tensor[DT, B, K])
+def add[D: DType, B, K](
+    x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
+) -> None:
+    assert_type(x + x, Tensor[D, B, K])
+    assert_type(x + 1, Tensor[D, B, K])
+    assert_type(1 + x, Tensor[D, B, K])
+    assert_type(x + b, Tensor[D, B, K])
+    assert_type(b + x, Tensor[D, B, K])
+    assert_type(x + m, Tensor[D, B, K])
+    assert_type(m + 1.5, Tensor[f32, B, K])
+    assert_type(1 + m, Tensor[i64, B, K])
+    assert_type(i + 1, Tensor[i64, B, K])
 
 
-def mul[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K]) -> None:
-    assert_type(x * x, Tensor[DT, B, K])
-    assert_type(x * 1, Tensor[DT, B, K])
-    assert_type(1 * x, Tensor[DT, B, K])
-    assert_type(x * b, Tensor[DT, B, K])
-    assert_type(b * x, Tensor[DT, B, K])
+def div[D: Float, B, K](
+    x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
+) -> None:
+    assert_type(x / x, Tensor[D, B, K])
+    assert_type(x / 1, Tensor[D, B, K])
+    assert_type(1 / x, Tensor[D, B, K])
+    assert_type(x / b, Tensor[D, B, K])
+    assert_type(b / x, Tensor[D, B, K])
+    assert_type(x / m, Tensor[D, B, K])
+    assert_type(m / 1.5, Tensor[f32, B, K])
+    assert_type(1 / m, Tensor[f32, B, K])
+    assert_type(i / 1, Tensor[f32, B, K])
+
+
+def mul[D: DType, B, K](
+    x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
+) -> None:
+    assert_type(x * x, Tensor[D, B, K])
+    assert_type(x * 1, Tensor[D, B, K])
+    assert_type(1 * x, Tensor[D, B, K])
+    assert_type(x * b, Tensor[D, B, K])
+    assert_type(b * x, Tensor[D, B, K])
+    assert_type(x * m, Tensor[D, B, K])
+    assert_type(m * 1.5, Tensor[f32, B, K])
+    assert_type(1 * m, Tensor[i64, B, K])
+    assert_type(i * 1, Tensor[i64, B, K])
+
+
+def neg[N: Num, B](x: Tensor[N, B]) -> None:
+    assert_type(-x, Tensor[N, B])
+
+
+def sub[D: Num, B, K](
+    x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
+) -> None:
+    assert_type(x - x, Tensor[D, B, K])
+    assert_type(x - 1, Tensor[D, B, K])
+    assert_type(1 - x, Tensor[D, B, K])
+    assert_type(x - b, Tensor[D, B, K])
+    assert_type(b - x, Tensor[D, B, K])
+    assert_type(x - m, Tensor[D, B, K])
+    assert_type(m - 1.5, Tensor[f32, B, K])
+    assert_type(1 - m, Tensor[i64, B, K])
+    assert_type(i - 1, Tensor[i64, B, K])
 
 
 def sum[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, B]:
