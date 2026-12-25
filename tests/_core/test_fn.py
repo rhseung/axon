@@ -227,3 +227,27 @@ def test_axis_math_does_not_go_in_hints() -> None:
 
     with pytest.raises(ShapeError, match="no axis math in hints"):
         Bad()(zeros(4))
+
+
+class Sigmoid(ax.Fn):
+    def forward[F: ax.Float, *S](self, x: Tensor[F, *S]) -> Tensor[F, *S]:
+        return 1 / (1 + (-x).exp())
+
+
+class Odd(ax.Fn):
+    def forward[I: ax.Int, *S](self, x: Tensor[I, *S]) -> Tensor[I, *S]:
+        return x * 2 + 1
+
+
+@pytest.mark.parametrize("dtype", [ax.f16, ax.bf16, ax.f32])
+def test_float_parameter(dtype: type[ax.Float]) -> None:
+    y = Sigmoid()(zeros_of(dtype, 2))
+    assert y.dtype is dtype
+    assert y.to_numpy().tolist() == [0.5, 0.5]
+
+
+@pytest.mark.parametrize("dtype", [ax.i32, ax.i64])
+def test_int_parameter(dtype: type[ax.Int]) -> None:
+    y = Odd()(zeros_of(dtype, 2))
+    assert y.dtype is dtype
+    assert y.to_numpy().tolist() == [1, 1]
