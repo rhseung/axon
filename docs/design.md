@@ -255,8 +255,8 @@ ax.load("ckpt.safetensors", model=model, opt=opt)
 2. [x] Fn 호출과 `Add`, `gen_prims.py`
 3. [x] shape 추론, `ax check`, `ax server`
 4. [ ] 1단계 프리미티브
-   - [x] add, sub, mul, div, neg, sum
-   - [ ] matmul, 비교 6개, exp, log, max, mean, argmax, astype, detach, where, cross_entropy
+   - [x] add, sub, mul, div, neg, 비교 6개, sum
+   - [ ] matmul, exp, log, max, mean, argmax, astype, detach, where, cross_entropy
 5. [ ] 자동미분 엔진, `check_grad`
 6. [ ] Fn 나머지: 파라미터 트리, `update`, `train`, `copy`, `print`, `inspect`
 7. [ ] net 과 init: Linear, ReLU, Dropout, CrossEntropy, Identity, 초기화 전부

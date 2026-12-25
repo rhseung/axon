@@ -3,14 +3,26 @@
 from axon._core import tensor
 from axon._core.ops.add import Add
 from axon._core.ops.div import Div
+from axon._core.ops.eq import Eq
+from axon._core.ops.ge import Ge
+from axon._core.ops.gt import Gt
+from axon._core.ops.le import Le
+from axon._core.ops.lt import Lt
 from axon._core.ops.mul import Mul
+from axon._core.ops.ne import Ne
 from axon._core.ops.neg import Neg
 from axon._core.ops.sub import Sub
 from axon._core.ops.sum import Sum
 
 tensor.add.op = Add
 tensor.div.op = Div
+tensor.eq.op = Eq
+tensor.ge.op = Ge
+tensor.gt.op = Gt
+tensor.le.op = Le
+tensor.lt.op = Lt
 tensor.mul.op = Mul
+tensor.ne.op = Ne
 tensor.neg.op = Neg
 tensor.sub.op = Sub
 tensor.sum.op = Sum

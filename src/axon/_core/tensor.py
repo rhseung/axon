@@ -16,7 +16,13 @@ type Values = Sequence[float | Values]
 # <gen_prims: slots>
 add = Primitive()
 div = Primitive()
+eq = Primitive()
+ge = Primitive()
+gt = Primitive()
+le = Primitive()
+lt = Primitive()
 mul = Primitive()
+ne = Primitive()
 neg = Primitive()
 sub = Primitive()
 sum = Primitive()
@@ -167,6 +173,98 @@ class Tensor[DT: DType, *S]:
         raise TypeError("Tensor is immutable")
 
     @overload
+    def __eq__[D: DType](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[bool_, *S]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __eq__[D: DType, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    @overload
+    def __eq__[D: Num, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    def __eq__[D: DType, *R, *O](  # ty: ignore[incompatible-method-override]
+        self, other: Tensor[D, *R] | float, /
+    ) -> Tensor[bool_, *O]:
+        lifted = self._lift(other)
+        if isinstance(lifted, NotImplementedType):
+            raise TypeError(f"Tensor == {type(other).__name__}")
+        return eq.op()(self, lifted)
+
+    @overload
+    def __ge__[D: DType](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[bool_, *S]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __ge__[D: DType, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    @overload
+    def __ge__[D: Num, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    def __ge__[D: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
+        lifted = self._lift(other)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+        return ge.op()(self, lifted)
+
+    @overload
+    def __gt__[D: DType](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[bool_, *S]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __gt__[D: DType, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    @overload
+    def __gt__[D: Num, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    def __gt__[D: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
+        lifted = self._lift(other)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+        return gt.op()(self, lifted)
+
+    @overload
+    def __le__[D: DType](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[bool_, *S]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __le__[D: DType, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    @overload
+    def __le__[D: Num, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    def __le__[D: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
+        lifted = self._lift(other)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+        return le.op()(self, lifted)
+
+    @overload
+    def __lt__[D: DType](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[bool_, *S]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __lt__[D: DType, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    @overload
+    def __lt__[D: Num, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    def __lt__[D: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
+        lifted = self._lift(other)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+        return lt.op()(self, lifted)
+
+    @overload
     def __mul__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
     @overload
     def __mul__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
@@ -206,6 +304,26 @@ class Tensor[DT: DType, *S]:
 
     def __imul__(self, other: Never, /) -> Never:  # else Python runs x = x * y
         raise TypeError("Tensor is immutable")
+
+    @overload
+    def __ne__[D: DType](
+        self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
+    ) -> Tensor[bool_, *S]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __ne__[D: DType, *R, *O](
+        self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    @overload
+    def __ne__[D: Num, *R, *O](
+        self: Tensor[bool_, *S], other: Tensor[D, *R], /
+    ) -> Tensor[bool_, *O]: ...
+    def __ne__[D: DType, *R, *O](  # ty: ignore[incompatible-method-override]
+        self, other: Tensor[D, *R] | float, /
+    ) -> Tensor[bool_, *O]:
+        lifted = self._lift(other)
+        if isinstance(lifted, NotImplementedType):
+            raise TypeError(f"Tensor != {type(other).__name__}")
+        return ne.op()(self, lifted)
 
     def __neg__[N: Num](self: Tensor[N, *S]) -> Tensor[N, *S]:
         return neg.op()(self)

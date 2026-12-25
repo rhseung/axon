@@ -34,6 +34,41 @@ def div[D: Float, B, K](
     assert_type(i / 1, Tensor[f32, B, K])
 
 
+def eq[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K]) -> None:
+    assert_type(x == x, Tensor[bool_, B, K])
+    assert_type(x == 1, Tensor[bool_, B, K])
+    assert_type(x == m, Tensor[bool_, B, K])
+    _ = x == b  # shape unknown to ty
+
+
+def ge[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K]) -> None:
+    assert_type(x >= x, Tensor[bool_, B, K])
+    assert_type(x >= 1, Tensor[bool_, B, K])
+    assert_type(x >= m, Tensor[bool_, B, K])
+    _ = x >= b  # shape unknown to ty
+
+
+def gt[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K]) -> None:
+    assert_type(x > x, Tensor[bool_, B, K])
+    assert_type(x > 1, Tensor[bool_, B, K])
+    assert_type(x > m, Tensor[bool_, B, K])
+    _ = x > b  # shape unknown to ty
+
+
+def le[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K]) -> None:
+    assert_type(x <= x, Tensor[bool_, B, K])
+    assert_type(x <= 1, Tensor[bool_, B, K])
+    assert_type(x <= m, Tensor[bool_, B, K])
+    _ = x <= b  # shape unknown to ty
+
+
+def lt[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K]) -> None:
+    assert_type(x < x, Tensor[bool_, B, K])
+    assert_type(x < 1, Tensor[bool_, B, K])
+    assert_type(x < m, Tensor[bool_, B, K])
+    _ = x < b  # shape unknown to ty
+
+
 def mul[D: DType, B, K](
     x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
 ) -> None:
@@ -46,6 +81,13 @@ def mul[D: DType, B, K](
     assert_type(m * 1.5, Tensor[f32, B, K])
     assert_type(1 * m, Tensor[i64, B, K])
     assert_type(i * 1, Tensor[i64, B, K])
+
+
+def ne[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K]) -> None:
+    assert_type(x != x, Tensor[bool_, B, K])
+    assert_type(x != 1, Tensor[bool_, B, K])
+    assert_type(x != m, Tensor[bool_, B, K])
+    _ = x != b  # shape unknown to ty
 
 
 def neg[N: Num, B](x: Tensor[N, B]) -> None:

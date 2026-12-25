@@ -178,7 +178,7 @@ class Names(ABC):
         for i, (name, p) in enumerate(params.items()):
             if isinstance(p, ast.TypeVarTuple):
                 end = len(given) - (len(params) - i - 1)
-                axes[name] = given[i:end] if given and None not in given else None
+                axes[name] = given[i:end] if given and all(v is not None for v in given) else None
                 given = (*given[:i], None, *given[end:])
             elif i < len(given):
                 axes[name] = _named(name, given[i])

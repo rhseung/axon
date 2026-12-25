@@ -19,6 +19,14 @@ OPERATORS = {
     "Mul": ("mul", "*", "DType"),
     "Div": ("truediv", "/", "Float"),
 }
+COMPARISONS = {
+    "Eq": ("eq", "=="),
+    "Ne": ("ne", "!="),
+    "Lt": ("lt", "<"),
+    "Le": ("le", "<="),
+    "Gt": ("gt", ">"),
+    "Ge": ("ge", ">="),
+}
 SIGNS = {"Neg": ("neg", "-")}
 REDUCTIONS = {"Sum"}
 
@@ -68,6 +76,22 @@ REFLECTED = """
         raise TypeError("Tensor is immutable")
 """  # noqa: E501
 
+COMPARISON = """
+    @overload
+    def __{name}__[D: DType](self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /) -> Tensor[bool_, *S]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __{name}__[D: DType, *R, *O](self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /) -> Tensor[bool_, *O]: ...
+    @overload
+    def __{name}__[D: Num, *R, *O](self: Tensor[bool_, *S], other: Tensor[D, *R], /) -> Tensor[bool_, *O]: ...
+    def __{name}__[D: DType, *R, *O]({ignore}
+        self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
+        lifted = self._lift(other)
+        if isinstance(lifted, NotImplementedType):
+            {mismatch}
+        return {slot}.op()(self, lifted)
+"""  # noqa: E501
+EQUALITY = {"eq", "ne"}  # Python answers False or True instead of an error
+
 SIGN = """
     def __{name}__[N: Num](self: Tensor[N, *S]) -> Tensor[N, *S]:
         return {slot}.op()(self)
@@ -95,6 +119,14 @@ def {slot}[D: {bound}, B, K](
     assert_type(m {symbol} 1.5, Tensor[f32, B, K])
     assert_type(1 {symbol} m, Tensor[{int}, B, K])
     assert_type(i {symbol} 1, Tensor[{int}, B, K])
+"""
+
+COMPARISON_PROBE = """
+def {slot}[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K]) -> None:
+    assert_type(x {symbol} x, Tensor[bool_, B, K])
+    assert_type(x {symbol} 1, Tensor[bool_, B, K])
+    assert_type(x {symbol} m, Tensor[bool_, B, K])
+    _ = x {symbol} b  # shape unknown to ty
 """
 
 SIGN_PROBE = """
@@ -139,6 +171,14 @@ def operator(slot: str, name: str, symbol: str, bound: str) -> str:
     )
 
 
+def comparison(slot: str, name: str, symbol: str) -> str:
+    mismatch, ignore = "return NotImplemented", ""
+    if name in EQUALITY:
+        ignore = "  # ty: ignore[incompatible-method-override]"
+        mismatch = f'raise TypeError(f"Tensor {symbol} {{type(other).__name__}}")'
+    return COMPARISON.format(slot=slot, name=name, mismatch=mismatch, ignore=ignore)
+
+
 def generate(ops: dict[str, str]) -> dict[Path, str]:
     slots = "".join(f"{slot} = Primitive()\n" for slot in ops)
     operators, methods, probes = "", "", ""
@@ -146,6 +186,10 @@ def generate(ops: dict[str, str]) -> dict[Path, str]:
         if op in REDUCTIONS:
             methods += REDUCTION.format(slot=slot)
             probes += REDUCTION_PROBE.format(slot=slot)
+        elif op in COMPARISONS:
+            name, symbol = COMPARISONS[op]
+            operators += comparison(slot, name, symbol)
+            probes += COMPARISON_PROBE.format(slot=slot, symbol=symbol)
         elif op in SIGNS:
             name, symbol = SIGNS[op]
             operators += SIGN.format(slot=slot, name=name)

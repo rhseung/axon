@@ -262,7 +262,7 @@ class Expressions(Names):
             drawing = _flow(shapes, out)
         else:
             a, b = (x.shape if isinstance(x, Tensor) else ast.unparse(n) for n, x in (left, right))
-            if out is None and None in (left[1], right[1]):
+            if out is None and (left[1] is None or right[1] is None):
                 return
             if isinstance(out, Tensor):
                 drawing = aligned(sign, a, b, out=out.shape)
