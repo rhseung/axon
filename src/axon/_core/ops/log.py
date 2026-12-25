@@ -2,7 +2,7 @@
 # L = loss(y), g = ∂L/∂y
 # ∂L/∂x = g / x
 
-from axon._core.dtype import floating, require_float
+from axon._core.dtype import floating, require_floating
 from axon._core.op import Op
 from axon._core.spec import Spec
 from axon._core.tensor import Tensor
@@ -12,7 +12,7 @@ class Log[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S]]):
     x: Tensor[F, *S]
 
     def forward(self, x: Tensor[F, *S], /) -> Tensor[F, *S]:
-        require_float(x.dtype, "log")
+        require_floating(x.dtype, "log")
 
         self.x = x
         out = Spec.of(x)

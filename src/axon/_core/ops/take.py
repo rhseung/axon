@@ -2,7 +2,7 @@
 # L = loss(y), g = ∂L/∂y
 # ∂L/∂w[v] = sum of g[b, t] where idx[b, t] == v
 
-from axon._core.dtype import DType, i64, integer
+from axon._core.dtype import DType, i64, require_integer
 from axon._core.op import Op
 from axon._core.ops.scatter_add import ScatterAdd
 from axon._core.shape import Shape
@@ -19,8 +19,7 @@ class Take[DT: DType, *S, *I, *O](Op[Tensor[DT, *S], Tensor[i64, *I], Tensor[DT,
         self.axis = axis
 
     def forward(self, w: Tensor[DT, *S], idx: Tensor[i64, *I], /) -> Tensor[DT, *O]:
-        if not issubclass(idx.dtype, integer):
-            raise TypeError(f"take: idx {idx.dtype.name}, expected i32 or i64")
+        require_integer(idx.dtype, "take: idx")
 
         self.idx, self.at = idx, w.shape.position(self.axis)
         before, (self.size, *after) = w.shape[: self.at], w.shape[self.at :]

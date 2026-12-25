@@ -74,7 +74,10 @@ OPERATOR = """
 BODY = """
     def __{name}__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else {slot}.op()(self, lifted)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return {slot}.op()(self, lifted)
 """  # noqa: E501
 REFLECTED = """
     @overload
@@ -83,11 +86,14 @@ REFLECTED = """
 REFLECTED_BODY = """
     def __r{name}__[D: {all}](self{me}, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else {slot}.op()(lifted, self)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return {slot}.op()(lifted, self)
 
     def __i{name}__(self, other: Never, /) -> Never:  # else Python runs x = x {symbol} y
         raise TypeError("Tensor is immutable")
-"""  # noqa: E501
+"""
 
 COMPARISON = """
     @overload
@@ -180,7 +186,10 @@ def detach[DT: DType, B](x: Tensor[DT, B]) -> None:
     @overload  # other shapes: *O is unknown to ty, ax check knows it
     def __matmul__[F: floating, *R, *O](self: Tensor[F, *S], other: Tensor[F, *R], /) -> Tensor[F, *O]: ...
     def __matmul__[D: DType, *R, *O](self, other: Tensor[D, *R], /) -> Tensor[D, *O]:
-        return matmul.op()(self, other) if isinstance(other, Tensor) else NotImplemented
+        if not isinstance(other, Tensor):
+            return NotImplemented
+
+        return matmul.op()(self, other)
 
     def __imatmul__(self, other: Never, /) -> Never:  # else Python runs x = x @ y
         raise TypeError("Tensor is immutable")

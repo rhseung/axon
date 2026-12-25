@@ -40,6 +40,7 @@
 ## 코드 규칙
 
 - 함수 본문은 빈 줄로 블록을 나눠요. 한 블록은 한 가지 일이에요. 가드(검사 후 `raise`·`return`)는 되도록 맨 위에 붙여서 모으고, 그 뒤에 빈 줄을 둬요. 두세 줄짜리 본문은 그대로 둬도 돼요.
+- 대칭과 일관성을 지켜요. 같은 일은 어디서나 같은 모양으로 써요. 짝이 되는 것은 이름과 형태를 맞추고(`require_floating`, `require_integer`, `require_bool`), 한쪽만 함수로 빼지 않아요.
 - 파일 하나에 클래스나 공개 함수 하나. 처음부터 나눠요. 파일 이름은 그 이름의 snake_case.
 - 공개 API: 맨 이름(`axon`)은 Tensor, Fn, dtype, 변환(grad, value_and_grad), save/load 정도. 모듈은 `net`, `optim`(+`optim.sched`), `data`. 텐서 하나에 하는 수학은 Tensor 메서드.
 - 레이어·활성화·손실은 대문자 클래스(`net.ReLU()`). 소문자 함수나 미리 만든 인스턴스는 없어요.

@@ -14,14 +14,14 @@ from axon._core.tensor import Tensor
 
 
 class Sum[DT: DType, *S, *O](Op[Tensor[DT, *S], Tensor[DT, *O]]):
-    shape: Shape  # of x
+    before: Shape
     over: Reduction
 
     def __init__(self, axis: int | None = None, *, keep: bool = False) -> None:
         self.axis, self.keep = axis, keep
 
     def forward(self, x: Tensor[DT, *S], /) -> Tensor[DT, *O]:
-        self.shape = x.shape
+        self.before = x.shape
         self.over = Reduction.of(x.shape, self.axis, keep=self.keep)
 
         out = Spec.of(x, shape=self.over.out)
@@ -33,5 +33,5 @@ class Sum[DT: DType, *S, *O](Op[Tensor[DT, *S], Tensor[DT, *O]]):
         return out.wrap(total)
 
     def backward(self, g: Tensor[DT, *O], /) -> tuple[Tensor[DT, *S]]:
-        ones: Tensor[DT, *S] = Spec.of(g, shape=self.shape).full(1)
+        ones: Tensor[DT, *S] = Spec.of(g, shape=self.before).full(1)
         return (g.reshape(*self.over.kept) * ones,)

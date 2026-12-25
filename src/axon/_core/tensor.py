@@ -148,7 +148,10 @@ class Tensor[DT: DType, *S]:
     ) -> Tensor[D, *O]: ...
     def __add__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else add.op()(self, lifted)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return add.op()(self, lifted)
 
     @overload
     def __radd__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
@@ -158,7 +161,10 @@ class Tensor[DT: DType, *S]:
     def __radd__[D: DType](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
     def __radd__[D: DType](self, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else add.op()(lifted, self)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return add.op()(lifted, self)
 
     def __iadd__(self, other: Never, /) -> Never:  # else Python runs x = x + y
         raise TypeError("Tensor is immutable")
@@ -195,7 +201,10 @@ class Tensor[DT: DType, *S]:
         self, other: Tensor[D, *R] | float, /
     ) -> Tensor[E, *O]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else div.op()(self, lifted)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return div.op()(self, lifted)
 
     @overload
     def __rtruediv__[I: integer | bool_](self: Tensor[I, *S], other: int, /) -> Tensor[f32, *S]: ...
@@ -205,7 +214,10 @@ class Tensor[DT: DType, *S]:
     def __rtruediv__[D: floating](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
     def __rtruediv__[D: DType](self, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else div.op()(lifted, self)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return div.op()(lifted, self)
 
     def __itruediv__(self, other: Never, /) -> Never:  # else Python runs x = x / y
         raise TypeError("Tensor is immutable")
@@ -333,7 +345,10 @@ class Tensor[DT: DType, *S]:
     ) -> Tensor[D, *O]: ...
     def __mul__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else mul.op()(self, lifted)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return mul.op()(self, lifted)
 
     @overload
     def __rmul__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
@@ -343,7 +358,10 @@ class Tensor[DT: DType, *S]:
     def __rmul__[D: DType](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
     def __rmul__[D: DType](self, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else mul.op()(lifted, self)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return mul.op()(lifted, self)
 
     def __imul__(self, other: Never, /) -> Never:  # else Python runs x = x * y
         raise TypeError("Tensor is immutable")
@@ -394,11 +412,17 @@ class Tensor[DT: DType, *S]:
     ) -> Tensor[D, *O]: ...
     def __pow__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else pow.op()(self, lifted)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return pow.op()(self, lifted)
 
     def __rpow__[D: floating](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else pow.op()(lifted, self)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return pow.op()(lifted, self)
 
     def __ipow__(self, other: Never, /) -> Never:  # else Python runs x = x ** y
         raise TypeError("Tensor is immutable")
@@ -429,7 +453,10 @@ class Tensor[DT: DType, *S]:
     ) -> Tensor[D, *O]: ...
     def __sub__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else sub.op()(self, lifted)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return sub.op()(self, lifted)
 
     @overload
     def __rsub__(self: Tensor[bool_, *S], other: int, /) -> Tensor[i64, *S]: ...
@@ -439,7 +466,10 @@ class Tensor[DT: DType, *S]:
     def __rsub__[D: number](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
     def __rsub__[D: DType](self, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else sub.op()(lifted, self)
+        if isinstance(lifted, NotImplementedType):
+            return NotImplemented
+
+        return sub.op()(lifted, self)
 
     def __isub__(self, other: Never, /) -> Never:  # else Python runs x = x - y
         raise TypeError("Tensor is immutable")
@@ -478,7 +508,10 @@ class Tensor[DT: DType, *S]:
         self: Tensor[F, *S], other: Tensor[F, *R], /
     ) -> Tensor[F, *O]: ...
     def __matmul__[D: DType, *R, *O](self, other: Tensor[D, *R], /) -> Tensor[D, *O]:
-        return matmul.op()(self, other) if isinstance(other, Tensor) else NotImplemented
+        if not isinstance(other, Tensor):
+            return NotImplemented
+
+        return matmul.op()(self, other)
 
     def __imatmul__(self, other: Never, /) -> Never:  # else Python runs x = x @ y
         raise TypeError("Tensor is immutable")

@@ -3,7 +3,7 @@
 # ∂L/∂x = g if cond else 0
 # ∂L/∂other = 0 if cond else g
 
-from axon._core.dtype import DType
+from axon._core.dtype import DType, require_bool
 from axon._core.dtype import bool as bool_
 from axon._core.op import Op
 from axon._core.shape import Shape, broadcast
@@ -19,8 +19,7 @@ class Where[DT: DType, *S](
     def forward(
         self, x: Tensor[DT, *S], cond: Tensor[bool_, *S], other: Tensor[DT, *S], /
     ) -> Tensor[DT, *S]:
-        if cond.dtype is not bool_:
-            raise TypeError(f"where: cond {cond.dtype.name}, expected bool")
+        require_bool(cond.dtype, "where: cond")
 
         self.cond = cond
         shape = broadcast(broadcast(x.shape, other.shape), cond.shape)

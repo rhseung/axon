@@ -38,10 +38,7 @@ class Spec[DT: DType, *S]:
         op: str = "and",
     ) -> Spec[D, *O]:
         """Promote dtypes. Broadcast shapes unless `shape` is given. `op` is for errors: `+`."""
-        dtype = a.dtype
-        if b is not None:
-            dtype = cast("type[D]", promote(a.dtype, b.dtype, op))
-
+        dtype = a.dtype if b is None else cast("type[D]", promote(a.dtype, b.dtype, op))
         if shape is None:
             shape = a.shape if b is None else broadcast(a.shape, b.shape, op)
 
