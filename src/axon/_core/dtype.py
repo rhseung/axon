@@ -22,9 +22,14 @@
 - bf16 은 ml-dtypes 로 세 백엔드에서 같은 이름. Metal 에서 f64 는 몰래 CPU 로 돌리지 않고 오류.
 """
 
-from typing import ClassVar, Literal
+from enum import IntEnum
+from typing import ClassVar
 
-type Kind = Literal["bool", "int", "float"]
+
+class Kind(IntEnum):  # BOOL < INT < FLOAT
+    BOOL = 0
+    INT = 1
+    FLOAT = 2
 
 
 class DType:
@@ -43,30 +48,29 @@ class DType:
         cls.kind, cls.digits, cls.exp = kind, digits, exp
 
 
-class bool_(DType, kind="bool", digits=1): ...
+class bool_(DType, kind=Kind.BOOL, digits=1): ...
 
 
-class i32(DType, kind="int", digits=31): ...
+class i32(DType, kind=Kind.INT, digits=31): ...
 
 
-class i64(DType, kind="int", digits=63): ...
+class i64(DType, kind=Kind.INT, digits=63): ...
 
 
-class f16(DType, kind="float", digits=11, exp=5): ...
+class f16(DType, kind=Kind.FLOAT, digits=11, exp=5): ...
 
 
-class bf16(DType, kind="float", digits=8, exp=8): ...
+class bf16(DType, kind=Kind.FLOAT, digits=8, exp=8): ...
 
 
-class f32(DType, kind="float", digits=24, exp=8): ...
+class f32(DType, kind=Kind.FLOAT, digits=24, exp=8): ...
 
 
-class f64(DType, kind="float", digits=53, exp=11): ...
+class f64(DType, kind=Kind.FLOAT, digits=53, exp=11): ...
 
 
 # 작은 것부터. promote 가 앞에서부터 찾으니 순서가 곧 "가장 작은 것" 이에요.
 DTYPES: tuple[type[DType], ...] = (bool_, i32, i64, f16, bf16, f32, f64)
-KINDS = ("bool", "int", "float")
 
 
 def fits(a: type[DType], b: type[DType]) -> bool:
@@ -82,7 +86,7 @@ def promote(a: type[DType], b: type[DType]) -> type[DType]:
         if fits(a, d) and fits(b, d):
             return d
     # 만나는 곳이 없는 건 정수와 실수뿐이에요
-    to = a if a.kind == "float" else b
+    to = a if a.kind is Kind.FLOAT else b
     raise TypeError(
         f"{a.name} 와 {b.name} 는 섞을 수 없어요. 정수 텐서를 먼저 바꿔 주세요: .astype({to.name})"
     )
@@ -92,6 +96,6 @@ def promote_scalar(a: type[DType], number: bool | int | float) -> type[DType]:
     """텐서와 Python 숫자를 섞은 결과 dtype. 숫자의 종류가 텐서 이하면 텐서 dtype 그대로."""
     # Python 에서 bool 은 int 의 하위 클래스라 먼저 봐요
     b = bool_ if isinstance(number, bool) else i64 if isinstance(number, int) else f32
-    if KINDS.index(b.kind) <= KINDS.index(a.kind):
+    if b.kind <= a.kind:
         return a
     return promote(a, b)

@@ -24,7 +24,7 @@ from typing import ClassVar, Never, overload
 import numpy as np
 
 from axon._core.backend import Array, backend_of, load
-from axon._core.dtype import DType, promote_scalar
+from axon._core.dtype import DType, Kind, promote_scalar
 from axon._core.primitive import Primitive
 from axon._core.shape import Shape
 
@@ -64,7 +64,7 @@ class Tensor[DT: DType, *S]:
         """복사해 와요. 축에는 이름이 없고, 이름은 Fn 에 들어갈 때 붙어요."""
         whole = np.issubdtype(a.dtype, np.integer) or a.dtype == np.bool_
         # 빈 리스트는 NumPy 가 f64 로 만들지만 버릴 소수점이 없어요
-        if dtype.kind != "float" and not whole and a.size:
+        if dtype.kind is not Kind.FLOAT and not whole and a.size:
             raise TypeError(
                 f"{a.dtype} 배열로는 {dtype.name} 텐서를 만들 수 없어요. "
                 f"소수점을 버리려면 실수로 만든 뒤 .astype({dtype.name}) 를 쓰세요"
@@ -121,7 +121,7 @@ class Tensor[DT: DType, *S]:
         if not isinstance(other, (bool, int, float)):
             return NotImplemented
         dtype = promote_scalar(self._dtype, other)
-        if dtype.kind == "int" and not -(2**dtype.digits) <= other < 2**dtype.digits:
+        if dtype.kind is Kind.INT and not -(2**dtype.digits) <= other < 2**dtype.digits:
             raise OverflowError(f"{other} does not fit in {dtype.name}")
         data = backend_of(self._data).from_numpy(np.asarray(other), dtype)
         return Tensor(data, dtype, Shape())
