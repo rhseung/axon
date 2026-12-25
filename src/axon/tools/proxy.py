@@ -12,7 +12,7 @@ from axon.tools.rpc import Message
 ERROR = 1  # DiagnosticSeverity
 TYPE = 1  # InlayHintKind
 TYPE_BLOCK = re.compile(r"```python\n.*?\n```", re.DOTALL)
-UNKNOWN = "```python\nUnknown\n```"
+NOISE = "```python\nUnknown", "```python\ndef __"  # a drawing says more than __add__'s overloads
 AXIS = re.compile(r"```python\n(\w+)@\w+")  # how ty shows an axis: `C@Linear (covariant)`
 
 
@@ -236,7 +236,7 @@ class Proxy:
                 span = o.span
         if not blocks:
             return result
-        if text == UNKNOWN:
+        if text.startswith(NOISE):
             text = ""
         parts = [f"```python\n{block}\n```" for block in blocks]
         value = "\n---\n".join(["\n".join(parts), *([text] if text else [])])

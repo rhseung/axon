@@ -152,7 +152,7 @@ def test_hover(editor: Editor) -> None:
 
     editor.replace(7, 0, len(line), "        bad = x + s")
     drawing = "```python\n  B, T, C\n+    B, C\n     ^ T ≠ B\n```"
-    assert editor.hover("x + s", "+").startswith(drawing)
+    assert editor.hover("x + s", "+") == drawing
     assert editor.hover("x + s", "s").endswith(drawing)
     assert 7 not in editor.hints()  # not `Unknown` next to the error
 

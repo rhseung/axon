@@ -6,6 +6,13 @@
   "ty.diagnosticMode": "workspace",
   "ty.importStrategy": "fromEnvironment",
   "ty.path": [".venv/bin/ax-ty"], // ty + shapes. Without it the extension runs plain ty
+  "python.pyrefly.disableLanguageServices": true, // or its hints show up next to ours
+  // VS Code's grammar takes `->` after `def f[B](...)` for an error, and some themes underline it
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      { "scope": "invalid.illegal.annotation.python", "settings": { "fontStyle": "" } }
+    ]
+  },
   // ruff: 저장할 때 포맷 + import 정리 + 고칠 수 있는 린트 고치기
   "[python]": {
     "editor.defaultFormatter": "charliermarsh.ruff",
