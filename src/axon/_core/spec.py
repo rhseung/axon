@@ -15,11 +15,25 @@ class Spec[DT: DType, *S]:
     shape: Shape
     backend: Backend
 
+    @overload
     @staticmethod
-    def of[D: DType, *A](a: Tensor[D, *A], b: Tensor[D, *A]) -> Spec[D, *A]:
-        """Promote dtypes, broadcast shapes."""
-        dtype = cast("type[D]", promote(a.dtype, b.dtype))
-        return Spec(dtype, broadcast(a.shape, b.shape), backend_of(a._data))
+    def of[D: DType, *A](a: Tensor[D, *A], b: Tensor[D, *A] | None = None, /) -> Spec[D, *A]: ...
+    @overload  # ty can't read axes from a Shape, so *O is unknown
+    @staticmethod
+    def of[D: DType, *A, *B, *O](
+        a: Tensor[D, *A], b: Tensor[D, *B] | None = None, /, *, shape: Shape
+    ) -> Spec[D, *O]: ...
+    @staticmethod
+    def of[D: DType, *A, *B, *O](
+        a: Tensor[D, *A], b: Tensor[D, *B] | None = None, /, *, shape: Shape | None = None
+    ) -> Spec[D, *O]:
+        """Promote dtypes. Broadcast shapes unless `shape` is given."""
+        dtype = a.dtype
+        if b is not None:
+            dtype = cast("type[D]", promote(a.dtype, b.dtype))
+        if shape is None:
+            shape = a.shape if b is None else broadcast(a.shape, b.shape)
+        return Spec(dtype, shape, backend_of(a._data))
 
     @property
     def xp(self) -> Namespace[Array, object]:
