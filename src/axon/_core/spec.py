@@ -1,0 +1,53 @@
+"""Spec: a Tensor without data."""
+
+from dataclasses import dataclass
+from typing import cast, overload
+
+from axon._core.backend import Array, Backend, Namespace, backend_of
+from axon._core.dtype import DType, promote
+from axon._core.shape import Shape, broadcast
+from axon._core.tensor import Tensor
+
+
+@dataclass(frozen=True, slots=True)
+class Spec[DT: DType, *S]:
+    dtype: type[DT]
+    shape: Shape
+    backend: Backend
+
+    @overload
+    @staticmethod
+    def of[D: DType, *A](a: Tensor[D, *A], b: Tensor[D, *A] | None = None, /) -> Spec[D, *A]: ...
+    @overload  # ty can't read axes from a Shape, so *O is unknown
+    @staticmethod
+    def of[D: DType, *A, *B, *O](
+        a: Tensor[D, *A], b: Tensor[D, *B] | None = None, /, *, shape: Shape
+    ) -> Spec[D, *O]: ...
+    @staticmethod
+    def of[D: DType, *A, *B, *O](
+        a: Tensor[D, *A], b: Tensor[D, *B] | None = None, /, *, shape: Shape | None = None
+    ) -> Spec[D, *O]:
+        """Promote dtypes. Broadcast shapes unless `shape` is given."""
+        dtype = a.dtype
+        if b is not None:
+            dtype = cast("type[D]", promote(a.dtype, b.dtype))
+        if shape is None:
+            shape = a.shape if b is None else broadcast(a.shape, b.shape)
+        return Spec(dtype, shape, backend_of(a._data))
+
+    @property
+    def xp(self) -> Namespace[Array, object]:
+        return self.backend.xp
+
+    @overload
+    def cast[D: DType, *A](self, x: Tensor[D, *A], /) -> Array: ...
+    @overload
+    def cast[D: DType, *A, E: DType, *B](
+        self, x: Tensor[D, *A], y: Tensor[E, *B], /
+    ) -> tuple[Array, Array]: ...
+    def cast[D: DType, *A](self, *xs: Tensor[D, *A]) -> Array | tuple[Array, ...]:
+        out = tuple(self.backend.cast(x._data, self.dtype) for x in xs)
+        return out[0] if len(out) == 1 else out
+
+    def wrap(self, data: Array) -> Tensor[DT, *S]:
+        return Tensor(self.backend.cast(data, self.dtype), self.dtype, self.shape)

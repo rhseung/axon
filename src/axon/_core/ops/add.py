@@ -7,22 +7,17 @@
 - 단계: 1단계 (MNIST)
 """
 
-from typing import cast
-
-from axon._core.backend import backend_of
-from axon._core.dtype import DType, promote
+from axon._core.dtype import DType
 from axon._core.op import Op
-from axon._core.shape import broadcast
+from axon._core.spec import Spec
 from axon._core.tensor import Tensor
 
 
 class Add[DT: DType, *S](Op[Tensor[DT, *S], Tensor[DT, *S], Tensor[DT, *S]]):
     def forward(self, a: Tensor[DT, *S], b: Tensor[DT, *S], /) -> Tensor[DT, *S]:
-        dtype, shape = promote(a.dtype, b.dtype), broadcast(a.shape, b.shape)
-        backend = backend_of(a._data)
-        x, y = backend.cast(a._data, dtype), backend.cast(b._data, dtype)
-        total = backend.cast(backend.xp.add(x, y), dtype)
-        return cast("Tensor[DT, *S]", Tensor(total, dtype, shape))
+        out = Spec.of(a, b)
+        x, y = out.cast(a, b)
+        return out.wrap(out.xp.add(x, y))
 
     def backward(self, g: Tensor[DT, *S], /) -> tuple[Tensor[DT, *S], Tensor[DT, *S]]:
         return g, g
