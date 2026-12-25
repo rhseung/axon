@@ -19,7 +19,7 @@
 
 from collections.abc import Sequence
 from types import NotImplementedType
-from typing import ClassVar, Never, overload
+from typing import ClassVar, Never, TypeVar, overload
 
 import numpy as np
 
@@ -33,6 +33,7 @@ type Values = Sequence[float | Values]
 # <gen_prims: slots>
 add = Primitive()
 mul = Primitive()
+sum = Primitive()
 # </gen_prims: slots>
 
 
@@ -103,11 +104,11 @@ class Tensor[DT: DType, *S]:
     def __add__[A, *R](self: Tensor[DT, *R], other: Tensor[DT, A, *R], /) -> Tensor[DT, A, *R]: ...
     def __add__[*R, *O](self, other: Tensor[DT, *R] | float, /) -> Tensor[DT, *O]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else add(self, lifted)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else add.op()(self, lifted)
 
     def __radd__(self, other: float, /) -> Tensor[DT, *S]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else add(lifted, self)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else add.op()(lifted, self)
 
     def __iadd__(self, other: Never, /) -> Never:  # else Python runs x = x + y
         raise TypeError("Tensor is immutable")
@@ -120,16 +121,26 @@ class Tensor[DT: DType, *S]:
     def __mul__[A, *R](self: Tensor[DT, *R], other: Tensor[DT, A, *R], /) -> Tensor[DT, A, *R]: ...
     def __mul__[*R, *O](self, other: Tensor[DT, *R] | float, /) -> Tensor[DT, *O]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else mul(self, lifted)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else mul.op()(self, lifted)
 
     def __rmul__(self, other: float, /) -> Tensor[DT, *S]:
         lifted = self._lift(other)
-        return NotImplemented if isinstance(lifted, NotImplementedType) else mul(lifted, self)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else mul.op()(lifted, self)
 
     def __imul__(self, other: Never, /) -> Never:  # else Python runs x = x * y
         raise TypeError("Tensor is immutable")
 
     # </gen_prims: operators>
+
+    # <gen_prims: methods>
+    @overload
+    def sum(self) -> Tensor[DT]: ...
+    @overload  # ty can't drop an axis, so *O is unknown
+    def sum[*O](self, axis: int | TypeVar, *, keep: bool = False) -> Tensor[DT, *O]: ...
+    def sum[*O](self, axis: int | TypeVar | None = None, *, keep: bool = False) -> Tensor[DT, *O]:
+        return sum.op(axis, keep=keep)(self)
+
+    # </gen_prims: methods>
 
     def _lift[D: DType, *A](
         self, other: Tensor[D, *A] | float
