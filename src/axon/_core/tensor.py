@@ -15,6 +15,8 @@ type Values = Sequence[float | Values]
 
 # <gen_prims: slots>
 add = Primitive()
+astype = Primitive()
+detach = Primitive()
 div = Primitive()
 eq = Primitive()
 ge = Primitive()
@@ -26,6 +28,7 @@ ne = Primitive()
 neg = Primitive()
 sub = Primitive()
 sum = Primitive()
+where = Primitive()
 # </gen_prims: slots>
 
 
@@ -372,12 +375,32 @@ class Tensor[DT: DType, *S]:
     # </gen_prims: operators>
 
     # <gen_prims: methods>
+    def astype[D: DType](self, dtype: type[D]) -> Tensor[D, *S]:
+        return astype.op(dtype)(self)
+
+    def detach(self) -> Tensor[DT, *S]:
+        return detach.op()(self)
+
     @overload
     def sum(self) -> Tensor[DT]: ...
     @overload  # ty can't drop an axis, so *O is unknown
     def sum[*O](self, axis: int | TypeVar, *, keep: bool = False) -> Tensor[DT, *O]: ...
     def sum[*O](self, axis: int | TypeVar | None = None, *, keep: bool = False) -> Tensor[DT, *O]:
         return sum.op(axis, keep=keep)(self)
+
+    @overload
+    def where(self, cond: Tensor[bool_, *S], other: Tensor[DT, *S] | float) -> Tensor[DT, *S]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def where[*C, *R, *O](
+        self, cond: Tensor[bool_, *C], other: Tensor[DT, *R] | float
+    ) -> Tensor[DT, *O]: ...
+    def where[*C, *R, *O](
+        self, cond: Tensor[bool_, *C], other: Tensor[DT, *R] | float
+    ) -> Tensor[DT, *O]:
+        lifted = self._lift(other)
+        if isinstance(lifted, NotImplementedType):
+            raise TypeError(f"where: other {type(other).__name__}, expected Tensor or number")
+        return where.op()(self, cond, lifted)
 
     # </gen_prims: methods>
 

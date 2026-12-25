@@ -20,6 +20,14 @@ def add[D: DType, B, K](
     assert_type(i + 1, Tensor[i64, B, K])
 
 
+def astype[DT: DType, B](x: Tensor[DT, B]) -> None:
+    assert_type(x.astype(f32), Tensor[f32, B])
+
+
+def detach[DT: DType, B](x: Tensor[DT, B]) -> None:
+    assert_type(x.detach(), Tensor[DT, B])
+
+
 def div[D: Float, B, K](
     x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
 ) -> None:
@@ -112,3 +120,9 @@ def sum[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, B]:
     assert_type(x.sum(), Tensor[DT])
     x.sum(-1, keep=True)
     return x.sum(K)
+
+
+def where[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K], m: Tensor[bool_, B, K]) -> None:
+    assert_type(x.where(m, x), Tensor[DT, B, K])
+    assert_type(x.where(m, 0), Tensor[DT, B, K])
+    x.where(m, b)

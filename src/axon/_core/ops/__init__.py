@@ -2,6 +2,8 @@
 
 from axon._core import tensor
 from axon._core.ops.add import Add
+from axon._core.ops.astype import AsType
+from axon._core.ops.detach import Detach
 from axon._core.ops.div import Div
 from axon._core.ops.eq import Eq
 from axon._core.ops.ge import Ge
@@ -13,8 +15,11 @@ from axon._core.ops.ne import Ne
 from axon._core.ops.neg import Neg
 from axon._core.ops.sub import Sub
 from axon._core.ops.sum import Sum
+from axon._core.ops.where import Where
 
 tensor.add.op = Add
+tensor.astype.op = AsType
+tensor.detach.op = Detach
 tensor.div.op = Div
 tensor.eq.op = Eq
 tensor.ge.op = Ge
@@ -26,3 +31,4 @@ tensor.ne.op = Ne
 tensor.neg.op = Neg
 tensor.sub.op = Sub
 tensor.sum.op = Sum
+tensor.where.op = Where

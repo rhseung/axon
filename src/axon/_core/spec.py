@@ -3,6 +3,8 @@
 from dataclasses import dataclass, replace
 from typing import cast, overload
 
+import numpy as np
+
 from axon._core.backend import Array, Backend, Namespace, backend_of
 from axon._core.dtype import DType, promote
 from axon._core.shape import Shape, broadcast
@@ -60,6 +62,10 @@ class Spec[DT: DType, *S]:
     def cast[D: DType, *A](self, *xs: Tensor[D, *A]) -> Array | tuple[Array, ...]:
         out = tuple(self.backend.cast(x._data, self.common) for x in xs)
         return out[0] if len(out) == 1 else out
+
+    def full(self, number: float) -> Tensor[DT, *S]:
+        one = self.backend.from_numpy(np.asarray(number), self.dtype)
+        return Tensor(self.xp.broadcast_to(one, self.shape), self.dtype, self.shape)
 
     def wrap(self, data: Array) -> Tensor[DT, *S]:
         return Tensor(self.backend.cast(data, self.dtype), self.dtype, self.shape)

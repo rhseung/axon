@@ -106,6 +106,49 @@ REDUCTION = """
         return {slot}.op(axis, keep=keep)(self)
 """  # noqa: E501
 
+# Op -> method, probe
+METHODS = {
+    "AsType": (
+        """
+    def astype[D: DType](self, dtype: type[D]) -> Tensor[D, *S]:
+        return astype.op(dtype)(self)
+""",
+        """
+def astype[DT: DType, B](x: Tensor[DT, B]) -> None:
+    assert_type(x.astype(f32), Tensor[f32, B])
+""",
+    ),
+    "Detach": (
+        """
+    def detach(self) -> Tensor[DT, *S]:
+        return detach.op()(self)
+""",
+        """
+def detach[DT: DType, B](x: Tensor[DT, B]) -> None:
+    assert_type(x.detach(), Tensor[DT, B])
+""",
+    ),
+    "Where": (
+        """
+    @overload
+    def where(self, cond: Tensor[bool_, *S], other: Tensor[DT, *S] | float) -> Tensor[DT, *S]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def where[*C, *R, *O](self, cond: Tensor[bool_, *C], other: Tensor[DT, *R] | float) -> Tensor[DT, *O]: ...
+    def where[*C, *R, *O](self, cond: Tensor[bool_, *C], other: Tensor[DT, *R] | float) -> Tensor[DT, *O]:
+        lifted = self._lift(other)
+        if isinstance(lifted, NotImplementedType):
+            raise TypeError(f"where: other {type(other).__name__}, expected Tensor or number")
+        return where.op()(self, cond, lifted)
+""",  # noqa: E501
+        """
+def where[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K], m: Tensor[bool_, B, K]) -> None:
+    assert_type(x.where(m, x), Tensor[DT, B, K])
+    assert_type(x.where(m, 0), Tensor[DT, B, K])
+    x.where(m, b)
+""",
+    ),
+}
+
 PROBE = """
 def {slot}[D: {bound}, B, K](
     x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
@@ -186,6 +229,10 @@ def generate(ops: dict[str, str]) -> dict[Path, str]:
         if op in REDUCTIONS:
             methods += REDUCTION.format(slot=slot)
             probes += REDUCTION_PROBE.format(slot=slot)
+        elif op in METHODS:
+            method, probe = METHODS[op]
+            methods += method
+            probes += probe
         elif op in COMPARISONS:
             name, symbol = COMPARISONS[op]
             operators += comparison(slot, name, symbol)

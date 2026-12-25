@@ -169,8 +169,13 @@ def test_generic_dtype_and_star(tmp_path: Path) -> None:
             z = x.sum(K)
             p = x + c
             q = x.sum(0)
+            m = x.where(x > 0, 0)
+            r = x.astype(D)
+            t = m.astype(f32)
         """,
     )
+    assert labels["m"] == labels["r"] == "Tensor[D, *S, K]"
+    assert labels["t"] == "Tensor[f32, *S, K]"
     assert labels["y"] == "Tensor[D, *S, K]"
     assert labels["z"] == "Tensor[D, *S]"
     assert not {"p", "q"} & labels.keys()  # depends on what *S is

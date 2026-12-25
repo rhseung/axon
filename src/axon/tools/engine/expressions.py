@@ -3,11 +3,11 @@
 import ast
 import operator
 from collections.abc import Callable
-from typing import TypeVar
+from typing import TypeVar, cast
 
 from axon._core.aligned import aligned
 from axon._core.binding import Binding
-from axon._core.dtype import f64
+from axon._core.dtype import DType, bool_, f64
 from axon._core.shape import Shape, ShapeError, broadcast
 from axon._core.tensor import Tensor
 from axon.tools.engine.names import Names, Params, is_dtype, positional
@@ -180,10 +180,15 @@ class Expressions(Names):
     def method(
         self, node: ast.expr, x: AnyTensor, name: str, args: list[Value], kwargs: Env
     ) -> Value:
+        if (
+            name == "astype" and len(args) == 1 and is_dtype(args[0])
+        ):  # may be DT, which runs as f64
+            return stand_in(cast("type[DType]", args[0]), x.shape)
         numbers = [type(a) for a in (*args, *kwargs.values()) if type(a) in (int, Count)]
         if name.startswith("_") or name in NEW_SIZES or Count in numbers:
             return None
-        if numbers and (name == "reshape" or has_star(x)):  # x.sum(-1) with *S: which axis?
+        is_axis = numbers and name != "where"
+        if is_axis and (name == "reshape" or has_star(x)):  # x.sum(-1) with *S: which axis?
             return None
 
         def run(x: object, *xs: object) -> object:
@@ -199,9 +204,12 @@ class Expressions(Names):
         tensors = [x for x in xs if isinstance(x, Tensor)]
         generic = next((x.dtype for x in tensors if is_dtype_var(x.dtype)), None)
         if generic:  # DT runs as f64
-            if any(x.dtype is not generic for x in tensors):
+            if any(x.dtype not in (generic, bool_) for x in tensors):
                 return None
-            xs = tuple(stand_in(f64, x.shape) if isinstance(x, Tensor) else x for x in xs)
+            xs = tuple(
+                stand_in(f64, x.shape) if isinstance(x, Tensor) and x.dtype is generic else x
+                for x in xs
+            )
         try:
             out = f(*xs)
         except ShapeError as e:
