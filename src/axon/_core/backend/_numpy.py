@@ -6,7 +6,8 @@ import ml_dtypes
 import numpy as np
 
 from axon._core.backend._base import Backend
-from axon._core.dtype import DType, bf16, bool_, f16, f32, f64, i32, i64
+from axon._core.dtype import DType, bf16, f16, f32, f64, i32, i64
+from axon._core.dtype import bool as bool_
 
 
 class NumPyBackend(Backend[np.ndarray, np.dtype]):
@@ -21,6 +22,13 @@ class NumPyBackend(Backend[np.ndarray, np.dtype]):
         f32: np.dtype(np.float32),
         f64: np.dtype(np.float64),
     }
+
+    def scatter_add(
+        self, x: np.ndarray, idx: np.ndarray, *, axis: int, shape: tuple[int, ...]
+    ) -> np.ndarray:
+        y = np.zeros(shape, x.dtype)
+        np.add.at(y, (*[slice(None)] * axis, idx), x)  # ty: ignore[invalid-argument-type]
+        return y
 
     def from_numpy(self, a: np.ndarray, dtype: type[DType]) -> np.ndarray:
         return np.array(a, dtype=self.dtype(dtype))  # np.asarray would share memory

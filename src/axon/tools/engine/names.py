@@ -6,7 +6,7 @@ from collections.abc import Iterator, Mapping
 from types import GenericAlias
 from typing import Self, TypeVar, TypeVarTuple, Unpack
 
-from axon._core.dtype import DTYPES, DType
+from axon._core.dtype import DTYPES, DType, floating, integer, number
 from axon._core.shape import Shape
 from axon._core.tensor import Tensor
 from axon.tools.engine.project import AXON, Module, Project
@@ -76,12 +76,14 @@ class Names(ABC):
         if module.path == TENSOR and name == "Tensor":
             return Tensor
         if module.path == DTYPE:
-            for dtype in (DType, *DTYPES):
+            for dtype in (DType, number, integer, floating, *DTYPES):
                 if dtype.__name__ == name:
                     return dtype
+
         stmts = module.defs.get(name, [])
         if len(stmts) != 1 or (stmts[0], name) in self.shared.active:
             return None
+
         self.shared.active.add((stmts[0], name))
         try:
             match stmts[0]:
@@ -97,6 +99,7 @@ class Names(ABC):
                     return scope.env.get(name)
         finally:
             self.shared.active.discard((stmts[0], name))
+
         return None
 
     def imported(self, module: Module, stmt: ast.Import | ast.ImportFrom, name: str) -> Value:
@@ -107,6 +110,7 @@ class Names(ABC):
             except LookupError, OSError, UnicodeDecodeError:
                 found = None
             known[stmt, name] = self.top_level(*found) if isinstance(found, tuple) else found
+
         return known[stmt, name]
 
     def attribute(self, base: Value, name: str) -> Value:
@@ -119,8 +123,10 @@ class Names(ABC):
                 return None
         if not isinstance(base, Object):
             return None
+
         if base is self.me and name in self.attrs:
             return self.attrs[name]
+
         for cls in self.mro(base.cls):
             for node in cls.node.body:
                 if isinstance(node, ast.FunctionDef) and node.name == name:
@@ -128,6 +134,7 @@ class Names(ABC):
             attrs = self.attrs_of(cls)
             if name in attrs:
                 return attrs[name]
+
         return None
 
     def member(self, cls: Class, node: ast.FunctionDef, me: Object) -> Value:
@@ -175,10 +182,11 @@ class Names(ABC):
         axes: Env = {}
         scope = self.silent(cls.module, cls.outer)
         params = type_params(cls.node)
+
         for i, (name, p) in enumerate(params.items()):
             if isinstance(p, ast.TypeVarTuple):
                 end = len(given) - (len(params) - i - 1)
-                axes[name] = given[i:end] if given and None not in given else None
+                axes[name] = given[i:end] if given and all(v is not None for v in given) else None
                 given = (*given[:i], None, *given[end:])
             elif i < len(given):
                 axes[name] = _named(name, given[i])
@@ -187,6 +195,7 @@ class Names(ABC):
                 axes[name] = default if is_dtype(default) else Var(name)
             else:
                 axes[name] = None
+
         return Class(cls.module, cls.node, cls.outer, axes)
 
     # Type parameters and hints
@@ -200,6 +209,7 @@ class Names(ABC):
                 values = [self.value(e) for e in (p.bound, p.default_value) if e]
                 bound = DType if any(map(is_dtype, values)) else None
                 found[name] = TypeVar(name, bound=bound)  # ty: ignore[invalid-legacy-type-variable]
+
         return found
 
     def symbols(self, node: ast.FunctionDef | ast.ClassDef) -> Env:
@@ -210,6 +220,7 @@ class Names(ABC):
                 out[name] = (Star(name),)
             else:
                 out[name] = dtype_var(name) if p.__bound__ else Var(name)
+
         return out
 
     def hint(self, node: ast.expr | None) -> Value:
@@ -253,6 +264,7 @@ class Names(ABC):
                     if not (is_dtype(v) if i == 0 else isinstance(v, int) and type(v) is not Count):
                         return None
                     found.append(v)
+
         return tuple(found)
 
     def quiet(self, node: ast.expr) -> Value:

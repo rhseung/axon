@@ -7,7 +7,8 @@ import numpy as np
 
 from axon._core.backend._base import Backend
 from axon._core.backend._numpy import NumPyBackend
-from axon._core.dtype import DType, bf16, bool_, f16, f32, f64, i32, i64
+from axon._core.dtype import DType, bf16, f16, f32, f64, i32, i64
+from axon._core.dtype import bool as bool_
 
 
 class MLXBackend(Backend[mx.array, mx.Dtype]):
@@ -27,6 +28,11 @@ class MLXBackend(Backend[mx.array, mx.Dtype]):
         if dtype is f64 and mx.default_device().type == mx.gpu:
             raise TypeError("no f64 on Metal, use f32 or NumPy")
         return super().dtype(dtype)
+
+    def scatter_add(
+        self, x: mx.array, idx: mx.array, *, axis: int, shape: tuple[int, ...]
+    ) -> mx.array:
+        return mx.zeros(shape, x.dtype).at[(*[slice(None)] * axis, idx)].add(x)
 
     def from_numpy(self, a: np.ndarray, dtype: type[DType]) -> mx.array:
         # round in NumPy: no f64 on the GPU, same values in both backends

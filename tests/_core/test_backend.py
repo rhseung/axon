@@ -5,10 +5,11 @@ from typing import cast
 import numpy as np
 import pytest
 
+import axon as ax
 from axon._core.backend import Array, Backend, Namespace, backend_of, load
-from axon._core.dtype import DType, bf16, bool_, f16, f32, f64, i32, i64
+from axon._core.dtype import DType, bf16, f16, f32, f64, i32, i64
 
-DTYPES: list[type[DType]] = [bool_, i32, i64, f16, bf16, f32, f64]
+DTYPES: list[type[DType]] = [ax.bool, i32, i64, f16, bf16, f32, f64]
 FLOATS: list[type[DType]] = [f16, bf16, f32, f64]
 
 
@@ -26,8 +27,10 @@ def test_numpy_round_trip(backend: Backend, dtype: type[DType]) -> None:
     a = np.array([[0.0, 1.0, 2.5], [3.0, 4.0, 5.0]])
     x = backend.from_numpy(a, dtype)
     assert backend.dtype_of(x) == dtype
+
     back = backend.to_numpy(x)
     expected = a.astype(load("numpy").dtype(dtype))
+
     assert back.dtype == expected.dtype
     np.testing.assert_array_equal(back, expected)
 
@@ -48,6 +51,7 @@ def test_backend_of(backend: Backend) -> None:
 def test_cast_makes_zero_dim_array(backend: Backend) -> None:
     x = backend.from_numpy(np.array(1.5), f32)
     y = backend.cast(backend.xp.add(x, x), i64)  # np.add gives a scalar here
+
     assert type(y) is type(x)
     assert y.shape == ()
     assert backend.dtype_of(y) == i64
@@ -65,7 +69,7 @@ def test_sum_does_not_stall(backend: Backend, dtype: type[DType]) -> None:
 
 
 def test_sum_of_bool_and_int(backend: Backend) -> None:
-    mask = backend.from_numpy(np.array([[True, False], [True, True]]), bool_)
+    mask = backend.from_numpy(np.array([[True, False], [True, True]]), ax.bool)
     count = backend.sum(mask, axis=1, dtype=i64, keepdims=True)
     assert backend.dtype_of(count) == i64
     np.testing.assert_array_equal(backend.to_numpy(count), [[1], [2]])
@@ -107,6 +111,7 @@ def test_standard_functions(backend: Backend, name: str, dtype: type[DType]) -> 
     y = f(backend.xp, backend.from_numpy(a, dtype), backend.from_numpy(b, dtype))
     y = backend.cast(y, dtype)
     assert backend.dtype_of(y) == dtype
+
     tolerance = {"f16": 2e-3, "bf16": 2e-2, "f32": 1e-6, "f64": 1e-12}[dtype.name]
     actual = backend.to_numpy(y).astype(np.float64)
     numpy = cast("Backend", load("numpy"))
@@ -118,12 +123,15 @@ def test_standard_functions(backend: Backend, name: str, dtype: type[DType]) -> 
 def test_random_is_decided_by_key(backend: Backend, draw: str) -> None:
     f = getattr(backend, draw)
     x = f(0, (100, 3))
+
     assert x.shape == (100, 3)
     assert backend.dtype_of(x) == f32
     np.testing.assert_array_equal(backend.to_numpy(x), backend.to_numpy(f(0, (100, 3))))
+
     # not one stream, shifted
     values = [set(backend.to_numpy(f(key, (100, 3))).ravel().tolist()) for key in (0, 1)]
     assert len(values[0] & values[1]) < 5
+
     f(2**64 - 1, (1,))
 
 
@@ -131,6 +139,7 @@ def test_random_distribution(backend: Backend) -> None:
     z = backend.to_numpy(backend.normal(0, (100_000,)))
     assert abs(z.mean()) < 0.02
     assert abs(z.std() - 1) < 0.02
+
     u = backend.to_numpy(backend.uniform(0, (100_000,)))
     assert u.min() >= 0
     assert u.max() < 1
@@ -142,14 +151,17 @@ def test_compute_finishes_optimizer_state_too() -> None:
     backend = load("mlx")
     before = mx.get_active_memory()
     w, m = mx.zeros((8,)), mx.zeros((8,))
+
     for step in range(50):
         batch = mx.full((1_000_000,), float(step))  # f32 4 MB
         m = 0.9 * m + batch[:8]
         w = w - 0.1 * m
         backend.compute(w)  # not m
         del batch
+
     # 200 MB if m keeps the batches alive
     assert mx.get_active_memory() - before < 10_000_000
+
     dot = io.StringIO()
     mx.export_to_dot(dot, m)
     assert "->" not in dot.getvalue()  # m is computed too
@@ -159,6 +171,7 @@ def test_f64_on_metal_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
     mx = pytest.importorskip("mlx.core")
     monkeypatch.setattr(mx, "default_device", lambda: mx.Device(mx.gpu))
     backend = load("mlx")
+
     with pytest.raises(TypeError, match="f64"):
         backend.from_numpy(np.ones(2), f64)
     with pytest.raises(TypeError, match="f64"):

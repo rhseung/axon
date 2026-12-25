@@ -94,6 +94,7 @@ def test_axes_pass_down_and_through_inheritance() -> None:
     class Fixed(Same[8]): ...
 
     assert type(Outer[8]().inner).__name__ == "Same[F=32]"
+
     for model in (Wide[8](), Fixed()):
         assert isinstance(model, Same)
         model(zeros(2, 8))
@@ -109,6 +110,7 @@ def test_unnamed_input_gets_names() -> None:
     model = Same[784]()
     x = zeros(32, 784)
     y = model(x)
+
     assert repr(model.seen) == repr(y.shape) == "(B=32, D=784)"
     assert repr(x.shape) == "(32, 784)"  # unchanged
     assert repr(model(x=x).shape) == "(B=32, D=784)"
@@ -126,9 +128,11 @@ def test_same_size_with_another_name() -> None:
 
 def test_wrong_input() -> None:
     model = Same[784]()
+
     with pytest.raises(ShapeError) as error:
         model(zeros(32, 100))
     assert str(error.value) == "Same[D=784]: x (32, 100), expected (B, D=784)"
+
     with pytest.raises(ShapeError, match=r"x \(784,\), expected \(B, D=784\)"):
         model(zeros(784))
     with pytest.raises(TypeError, match="x i64, expected f32"):
@@ -192,9 +196,11 @@ def test_floor_division_in_the_body() -> None:
 def test_star_takes_any_axes() -> None:
     model = Pointwise()
     y = model(zeros(N, 3), zeros(8, 3))
+
     assert repr(y.shape) == "(N=8, 3)"  # *S gives no names
     assert repr(model.seen) == "((N=8, 3), (N=8, 3))"
     assert repr(model(zeros(), zeros()).shape) == "()"
+
     for wrong in [(3, 2), (2,), (2, 3, 1)]:
         with pytest.raises(ShapeError):
             model(zeros(2, 3), zeros(*wrong))
@@ -227,3 +233,27 @@ def test_axis_math_does_not_go_in_hints() -> None:
 
     with pytest.raises(ShapeError, match="no axis math in hints"):
         Bad()(zeros(4))
+
+
+class Sigmoid(ax.Fn):
+    def forward[F: ax.floating, *S](self, x: Tensor[F, *S]) -> Tensor[F, *S]:
+        return 1 / (1 + (-x).exp())
+
+
+class Odd(ax.Fn):
+    def forward[I: ax.integer, *S](self, x: Tensor[I, *S]) -> Tensor[I, *S]:
+        return x * 2 + 1
+
+
+@pytest.mark.parametrize("dtype", [ax.f16, ax.bf16, ax.f32])
+def test_float_parameter(dtype: type[ax.floating]) -> None:
+    y = Sigmoid()(zeros_of(dtype, 2))
+    assert y.dtype is dtype
+    assert y.to_numpy().tolist() == [0.5, 0.5]
+
+
+@pytest.mark.parametrize("dtype", [ax.i32, ax.i64])
+def test_int_parameter(dtype: type[ax.integer]) -> None:
+    y = Odd()(zeros_of(dtype, 2))
+    assert y.dtype is dtype
+    assert y.to_numpy().tolist() == [1, 1]

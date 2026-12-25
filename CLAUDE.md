@@ -39,6 +39,8 @@
 
 ## 코드 규칙
 
+- 함수 본문은 빈 줄로 블록을 나눠요. 한 블록은 한 가지 일이에요. 가드(검사 후 `raise`·`return`)는 되도록 맨 위에 붙여서 모으고, 그 뒤에 빈 줄을 둬요. 두세 줄짜리 본문은 그대로 둬도 돼요.
+- 대칭과 일관성을 지켜요. 같은 일은 어디서나 같은 모양으로 써요. 짝이 되는 것은 이름과 형태를 맞추고(`require_floating`, `require_integer`, `require_bool`), 한쪽만 함수로 빼지 않아요.
 - 파일 하나에 클래스나 공개 함수 하나. 처음부터 나눠요. 파일 이름은 그 이름의 snake_case.
 - 공개 API: 맨 이름(`axon`)은 Tensor, Fn, dtype, 변환(grad, value_and_grad), save/load 정도. 모듈은 `net`, `optim`(+`optim.sched`), `data`. 텐서 하나에 하는 수학은 Tensor 메서드.
 - 레이어·활성화·손실은 대문자 클래스(`net.ReLU()`). 소문자 함수나 미리 만든 인스턴스는 없어요.
@@ -50,5 +52,5 @@
 - 레이어에 backward 를 직접 쓰려면 Fn 에서 `backward` 를 오버라이드해요. 안 하면 안쪽 연산으로 미분해요 (프리미티브와 같은 규칙).
 - backward 는 forward 인자 순서대로 기울기 하나씩을 튜플로 돌려줘요. 상수 인자(bool·정수 dtype, `x.detach()`, 미분 대상과 이어지지 않은 값) 자리는 `None`. 파라미터가 있는 레이어는 직접 미분할 계산을 W, b 도 인자로 받는 파라미터 없는 Fn(예: `Affine`)으로 빼고, 레이어는 그걸 부르기만 해요.
 - 텐서는 불변(`+=` 없음), 모델(Fn)은 바뀌는 그릇(`model.update(...)`).
-- 프리미티브는 `_core/ops/` 의 Op 클래스만 손으로 쓰고, 칸·메서드·probe 는 `scripts/gen_prims.py` 가 생성해요. 생성 영역은 손으로 고치지 않아요.
+- 프리미티브는 `_core/ops/` 의 Op 클래스만 손으로 쓰고, 칸·메서드·타입 힌트 테스트(`tests/typing_probes.py`)는 `scripts/gen_prims.py` 가 생성해요. 생성 영역은 손으로 고치지 않아요.
 - 계산은 Array API 표준(`backend.xp`)으로. 백엔드 파일에는 표준 밖 차이만.

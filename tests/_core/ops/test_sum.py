@@ -1,30 +1,25 @@
-import numpy as np
 import pytest
+from helpers import check_backward, exact, make
 
 import axon as ax
-from axon import DType, Shape, Tensor, bf16, bool_, f32, i32
+from axon import DType, Tensor, bf16, f32, i32, i64
 from axon._core.backend import Backend
 from axon._core.ops.sum import Sum
 from axon._core.shape import Axis, ShapeError
-from axon._core.tensor import Values
 
 B, K, T = Axis("B", 2), Axis("K", 3), Axis("T", 2)
 X = [[1, 2, 3], [4, 5, 6]]
 
 
-def make[D: DType, *S](
-    backend: Backend, values: Values | float, dtype: type[D], *shape: int
-) -> Tensor[D, *S]:
-    return Tensor(backend.from_numpy(np.array(values), dtype), dtype, Shape(shape))
-
-
 @pytest.mark.parametrize("dtype", [f32, i32])
 def test_drops_axis_by_name_or_position(backend: Backend, dtype: type[DType]) -> None:
     x = make(backend, X, dtype, B, K)
+
     for y in (x.sum(K), x.sum(-1)):
         assert y.to_list() == [6, 15]
         assert repr(y.shape) == "(B=2,)"
         assert y.dtype is backend.dtype_of(y._data) is dtype
+
     assert x.sum(B).to_list() == [5, 7, 9]
 
 
@@ -61,8 +56,9 @@ def test_bf16_does_not_stall(backend: Backend) -> None:
 
 
 def test_bool(backend: Backend) -> None:
-    with pytest.raises(TypeError, match="bool_"):
-        make(backend, [True, True], bool_, B).sum()
+    y = make(backend, [[True, True, False], [True, True, True]], ax.bool, B, K).sum(K)
+    assert y.dtype is backend.dtype_of(y._data) is i64
+    assert y.to_list() == [2, 3]
 
 
 def test_type_parameter_in_fn(backend: Backend) -> None:
@@ -75,16 +71,16 @@ def test_type_parameter_in_fn(backend: Backend) -> None:
 
 
 @pytest.mark.parametrize("keep", [False, True])
-def test_backward(backend: Backend, keep: bool) -> None:
-    op = Sum(B, keep=keep)
-    y = op.forward(make(backend, X, f32, B, K))
-    (gx,) = op.backward(make(backend, [[1, 2, 3]] if keep else [1, 2, 3], f32, *y.shape))
+@pytest.mark.parametrize("axis", [B, -1, None])
+def test_backward(axis: int | None, keep: bool) -> None:
+    check_backward(lambda: Sum(axis, keep=keep), exact(X, B, K))
+
+
+def test_backward_keeps_names_and_dtype(backend: Backend) -> None:
+    op = Sum(B)
+    op.forward(make(backend, X, bf16, B, K))
+    (gx,) = op.backward(make(backend, [1, 2, 3], bf16, K))
+
     assert gx.to_list() == [[1, 2, 3], [1, 2, 3]]
+    assert gx.dtype is bf16
     assert repr(gx.shape) == "(B=2, K=3)"
-
-
-def test_backward_all_axes(backend: Backend) -> None:
-    op = Sum()
-    op.forward(make(backend, X, f32, B, K))
-    (gx,) = op.backward(make(backend, 2, f32))
-    assert gx.to_list() == [[2, 2, 2], [2, 2, 2]]

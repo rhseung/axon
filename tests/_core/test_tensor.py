@@ -2,7 +2,8 @@ import ml_dtypes
 import numpy as np
 import pytest
 
-from axon import DType, Shape, Tensor, bf16, bool_, f32, i64
+import axon as ax
+from axon import DType, Shape, Tensor, bf16, f32, i64
 from axon._core.backend import Backend
 from axon._core.shape import Axis
 
@@ -35,7 +36,7 @@ def test_list_round_trip() -> None:
 
 
 @pytest.mark.parametrize(
-    ("dtype", "kind"), [(bool_, bool), (i64, int), (f32, float), (bf16, float)]
+    ("dtype", "kind"), [(ax.bool, bool), (i64, int), (f32, float), (bf16, float)]
 )
 def test_item_is_a_python_value(backend: Backend, dtype: type[DType], kind: type) -> None:
     x = wrap(backend, np.array(1), dtype, Shape())
@@ -43,13 +44,15 @@ def test_item_is_a_python_value(backend: Backend, dtype: type[DType], kind: type
     assert type(wrap(backend, np.array([1]), dtype, Shape((1,))).to_list()[0]) is kind
 
 
-@pytest.mark.parametrize("dtype", [bool_, i64])
+@pytest.mark.parametrize("dtype", [ax.bool, i64])
 def test_floats_do_not_become_whole_numbers(dtype: type[DType]) -> None:
     for a in (np.array([1.7]), np.array([1.0]), np.array([1], dtype=ml_dtypes.bfloat16)):
         with pytest.raises(TypeError, match=rf"astype\({dtype.name}\)"):
             Tensor.from_numpy(a, dtype)
+
     with pytest.raises(TypeError):
         Tensor.from_list([1, 2.9], dtype)
+
     assert Tensor.from_numpy(np.array([1], dtype=np.uint8), dtype).to_list() == [1]
     assert Tensor.from_list([], dtype).to_list() == []
 
@@ -61,7 +64,9 @@ def test_whole_numbers_become_floats() -> None:
 def test_only_one_element_becomes_a_value() -> None:
     assert Tensor.from_list([[2.5]], f32).item() == 2.5
     assert not Tensor.from_list([0], i64)
+
     x = Tensor.from_list([1, 2], i64)
+
     with pytest.raises(ValueError, match=r"\(2,\), expected 1 element"):
         x.item()
     with pytest.raises(ValueError, match=r"\(2,\), expected 1 element"):
