@@ -26,7 +26,7 @@ class Operation:
 
     span: Span  # the sign or the name
     whole: Span
-    drawing: str  # (B, T, C) → (B, C)
+    drawing: str  # (B, T, C) -> (B, C)
     is_wrong: bool = False
 
 

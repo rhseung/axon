@@ -300,7 +300,7 @@ def _flow(inputs: list[Shape], out: Value) -> str | None:
     outs = [x.shape for x in (out if isinstance(out, tuple) else (out,)) if isinstance(x, Tensor)]
     if not inputs or not outs or (isinstance(out, tuple) and len(outs) < len(out)):
         return None
-    return " → ".join(", ".join(map(str, shapes)) for shapes in (inputs, outs))
+    return " -> ".join(", ".join(map(str, shapes)) for shapes in (inputs, outs))
 
 
 def item_of(value: Value) -> Value:

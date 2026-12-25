@@ -2,7 +2,7 @@
 
   B, T, C           B, T, C
 *       C         +    B, C
-─────────              ^ T ≠ B
+---------              ^ T != B
   B, T, C
 """
 
@@ -21,14 +21,14 @@ def aligned(sign: str, a: Shape | str, b: Shape | str, out: Shape | None) -> str
     if out is not None:
         rows.append(_row(out, widths))
         top, bottom, last = (row.rjust(max(map(len, rows))) for row in rows)
-        line = "─" * len(margin + top)
+        line = "-" * len(margin + top)
         return f"{margin}{top}\n{sign} {bottom}\n{line}\n{margin}{last}"
     if isinstance(a, str) or isinstance(b, str) or (found := _mismatch(a, b)) is None:
         return None
     i, x, y = found
     top, bottom = (row.rjust(max(map(len, rows))) for row in rows)
     caret = len(top) - sum(w + 2 for w in widths[:i])
-    return f"{margin}{top}\n{sign} {bottom}\n{margin}{'^':>{caret}} {x} ≠ {y}"
+    return f"{margin}{top}\n{sign} {bottom}\n{margin}{'^':>{caret}} {x} != {y}"
 
 
 def _row(x: Shape | str, widths: list[int]) -> str:

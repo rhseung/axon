@@ -303,11 +303,11 @@ def test_operations(tmp_path: Path) -> None:
     report, _ = report_of(tmp_path, HEAD + dedent(code))
     drawings = [o.drawing for o in report.operations]
     assert drawings == [
-        "(B, T, C) → (B, T, C)",
-        "(*S, C) → (*S, F)",
-        "(B, T, C) → (B, T)",
-        "  B, T, C\n*    B, T\n        ^ C ≠ T",
-        "        2\n* B, T, C\n─────────\n  B, T, C",
+        "(B, T, C) -> (B, T, C)",
+        "(*S, C) -> (*S, F)",
+        "(B, T, C) -> (B, T)",
+        "  B, T, C\n*    B, T\n        ^ C != T",
+        "        2\n* B, T, C\n---------\n  B, T, C",
     ]
 
 

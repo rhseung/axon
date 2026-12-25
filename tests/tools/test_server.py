@@ -145,13 +145,13 @@ def test_hover(editor: Editor) -> None:
     line = CODE.splitlines()[7]
     assert editor.hover("s = x", "s") == "```python\ns: Tensor[f32, B, C]\n```"
     total = editor.hover("x.sum(T)", "sum")
-    assert total.startswith("```python\n(B, T, C) → (B, C)\n```\n---\n")
+    assert total.startswith("```python\n(B, T, C) -> (B, C)\n```\n---\n")
     assert "def sum" in total  # ty's part stays
     assert editor.hover("F = 4", "F").startswith("```python\nF = 4 * C\n```\n---\n")
     assert "def forward" in editor.hover("def forward", "forward")
 
     editor.replace(7, 0, len(line), "        bad = x + s")
-    drawing = "```python\n  B, T, C\n+    B, C\n     ^ T ≠ B\n```"
+    drawing = "```python\n  B, T, C\n+    B, C\n     ^ T != B\n```"
     assert editor.hover("x + s", "+") == drawing
     assert editor.hover("x + s", "s").endswith(drawing)
     assert 7 not in editor.hints()  # not `Unknown` next to the error
