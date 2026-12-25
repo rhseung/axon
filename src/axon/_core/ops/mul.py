@@ -13,7 +13,7 @@ class Mul[DT: DType, *S](Op[Tensor[DT, *S], Tensor[DT, *S], Tensor[DT, *S]]):
     def forward(self, a: Tensor[DT, *S], b: Tensor[DT, *S], /) -> Tensor[DT, *S]:
         self.a, self.b = a, b
         out = Spec.of(a, b)
-        x, y = out.cast(a), out.cast(b)
+        x, y = out.cast(a, b)
         return out.wrap(out.xp.multiply(x, y))
 
     def backward(self, g: Tensor[DT, *S], /) -> tuple[Tensor[DT, *S], Tensor[DT, *S]]:
