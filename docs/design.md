@@ -633,7 +633,7 @@ uv run pytest               # 백엔드 매개변수 테스트, gradcheck, hypot
 ```
 
 - **Python 3.14, uv 만.** 3.14 의 지연 평가 주석 덕에 `Tensor[f32, B, T]` 힌트에 따옴표가 필요 없고, 클래스 타입 매개변수의 기본값(`K = C // N`)을 써요.
-- **의존성.** 기본은 numpy, ml-dtypes(bf16), pygls, sympy, ty(shape 도구. ty 는 출력을 읽어서 버전을 고정해요). 선택은 `axon[mlx]`(Apple Silicon), `axon[cuda]`(cupy). 개발 그룹은 pytest, hypothesis, ruff, safetensors(대조용), mlx(백엔드 테스트. Mac 은 Metal, CI 는 Linux CPU 빌드).
+- **의존성.** 기본은 numpy, ml-dtypes(bf16), sympy, ty(shape 도구. ty 는 출력을 읽어서 버전을 고정해요). 선택은 `axon[mlx]`(Apple Silicon), `axon[cuda]`(cupy). 개발 그룹은 pytest, hypothesis, ruff, safetensors(대조용), mlx(백엔드 테스트. Mac 은 Metal, CI 는 Linux CPU 빌드).
 - **CI.** `uv sync --locked` → `ruff format --check` → `ruff check` → `ax check`(안에서 `ty check`) → `pytest`, 그리고 `gen_prims.py --check` 로 생성 코드가 최신인지 봐요.
 - **ax 출력.** ty 와 같은 형식(`file:line:col: error[shape] 메시지`)이고, 줄 끝의 `# ax: ignore` 로 shape 오류를 꺼요.
 - **백엔드.** 계산은 Array API 표준(`backend.xp`) 한 벌로 하고, 백엔드 파일에는 표준 밖 차이(dtype 대응, 난수, `out=` 제자리 쓰기, Metal f64 오류)만 둬요. NumPy 가 기준이고 MLX(Metal), CuPy(CUDA) 순서로 붙여요.

@@ -56,7 +56,7 @@ def _merge(project: Project, file: str, by_ty: list[Line]) -> list[Line]:
         start = line.line, source.byte_column(line.line, line.col - 1, "utf-32")
         if not checked.is_axis_math(line.code, *start):
             kept.append(line)
-            starts.append(start)
+            starts += [start] if line.level == "error" else []
     for problem in checked.problems(starts):
         at, col, *_ = problem.span
         col = source.column(at, col, "utf-32") + 1
