@@ -22,6 +22,13 @@ class NumPyBackend(Backend[np.ndarray, np.dtype]):
         f64: np.dtype(np.float64),
     }
 
+    def scatter_add(
+        self, x: np.ndarray, idx: np.ndarray, *, axis: int, shape: tuple[int, ...]
+    ) -> np.ndarray:
+        y = np.zeros(shape, x.dtype)
+        np.add.at(y, (*[slice(None)] * axis, idx), x)  # ty: ignore[invalid-argument-type]
+        return y
+
     def from_numpy(self, a: np.ndarray, dtype: type[DType]) -> np.ndarray:
         return np.array(a, dtype=self.dtype(dtype))  # np.asarray would share memory
 

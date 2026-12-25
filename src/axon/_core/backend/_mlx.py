@@ -28,6 +28,11 @@ class MLXBackend(Backend[mx.array, mx.Dtype]):
             raise TypeError("no f64 on Metal, use f32 or NumPy")
         return super().dtype(dtype)
 
+    def scatter_add(
+        self, x: mx.array, idx: mx.array, *, axis: int, shape: tuple[int, ...]
+    ) -> mx.array:
+        return mx.zeros(shape, x.dtype).at[(*[slice(None)] * axis, idx)].add(x)
+
     def from_numpy(self, a: np.ndarray, dtype: type[DType]) -> mx.array:
         # round in NumPy: no f64 on the GPU, same values in both backends
         target = self.dtype(dtype)

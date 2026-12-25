@@ -49,6 +49,10 @@ class Backend[A: Array = Array, D = object](ABC):
         return self.cast(total if keepdims else self.xp.squeeze(total, axis=axis), dtype)
 
     @abstractmethod
+    def scatter_add(self, x: A, idx: A, *, axis: int, shape: tuple[int, ...]) -> A:
+        """zeros(shape), then y[idx] += x along `axis`. A repeated idx adds up."""
+
+    @abstractmethod
     def from_numpy(self, a: np.ndarray, dtype: type[DType]) -> A:
         """Copies."""
 

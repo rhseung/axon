@@ -29,6 +29,11 @@ def astype[DT: DType, B](x: Tensor[DT, B]) -> None:
     assert_type(x.astype(f32), Tensor[f32, B])
 
 
+def concat[DT: DType, B, T, S, U](x: Tensor[DT, B, T], y: Tensor[DT, B, S]) -> Tensor[DT, B, U]:
+    x.concat(y, -1)
+    return x.concat(y, T)
+
+
 def detach[DT: DType, B](x: Tensor[DT, B]) -> None:
     assert_type(x.detach(), Tensor[DT, B])
 
@@ -160,6 +165,11 @@ def softmax[F: Float, B, K](x: Tensor[F, B, K]) -> None:
     assert_type(x.softmax(K), Tensor[F, B, K])
 
 
+def split[DT: DType, B, K, M, N](x: Tensor[DT, B, K]) -> Tensor[DT, B, M]:
+    a, _ = x.split(K, (M, N))
+    return a
+
+
 def sqrt[F: Float, B](x: Tensor[F, B]) -> None:
     assert_type(x.sqrt(), Tensor[F, B])
 
@@ -188,6 +198,10 @@ def sum_1[D: DType, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
     assert_type(x.sum(), Tensor[D])
     x.sum(-1, keep=True)
     return x.sum(K)
+
+
+def take[DT: DType, V, C, B, T](x: Tensor[DT, V, C], idx: Tensor[i64, B, T]) -> Tensor[DT, B, T, C]:
+    return x.take(idx, V)
 
 
 def tanh[F: Float, B](x: Tensor[F, B]) -> None:

@@ -7,7 +7,7 @@ from typing import ClassVar, Never, TypeVar, overload
 import numpy as np
 
 from axon._core.backend import Array, backend_of, load
-from axon._core.dtype import DType, Float, Int, Kind, Num, bool_, f32, i64, promote_scalar
+from axon._core.dtype import DType, Float, Int, Kind, Num, bool_, f32, i32, i64, promote_scalar
 from axon._core.primitive import Primitive
 from axon._core.shape import Shape
 
@@ -17,6 +17,7 @@ type Values = Sequence[float | Values]
 add = Primitive()
 argmax = Primitive()
 astype = Primitive()
+concat = Primitive()
 detach = Primitive()
 div = Primitive()
 eq = Primitive()
@@ -34,10 +35,13 @@ ne = Primitive()
 neg = Primitive()
 pow = Primitive()
 reshape = Primitive()
+scatter_add = Primitive()
 softmax = Primitive()
+split = Primitive()
 sqrt = Primitive()
 sub = Primitive()
 sum = Primitive()
+take = Primitive()
 tanh = Primitive()
 transpose = Primitive()
 var = Primitive()
@@ -425,6 +429,9 @@ class Tensor[DT: DType, *S]:
     def astype[D: DType](self, dtype: type[D]) -> Tensor[D, *S]:
         return astype.op(dtype)(self)
 
+    def concat[*R, *O](self, other: Tensor[DT, *R], axis: int | TypeVar) -> Tensor[DT, *O]:
+        return concat.op(axis)(self, other)
+
     def detach(self) -> Tensor[DT, *S]:
         return detach.op()(self)
 
@@ -486,6 +493,11 @@ class Tensor[DT: DType, *S]:
     def softmax[F: Float](self: Tensor[F, *S], axis: int | TypeVar) -> Tensor[F, *S]:
         return softmax.op(axis)(self)
 
+    def split[*O](
+        self, axis: int | TypeVar, sizes: tuple[int | TypeVar, ...]
+    ) -> tuple[Tensor[DT, *O], ...]:
+        return split.op(axis, sizes)(self)
+
     def sqrt[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return sqrt.op()(self)
 
@@ -505,6 +517,11 @@ class Tensor[DT: DType, *S]:
         self, axis: int | TypeVar | None = None, *, keep: bool = False
     ) -> Tensor[D, *O]:
         return sum.op(axis, keep=keep)(self)
+
+    def take[*I, *O](
+        self, idx: Tensor[i64, *I] | Tensor[i32, *I], axis: int | TypeVar
+    ) -> Tensor[DT, *O]:
+        return take.op(axis)(self, idx)
 
     def tanh[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return tanh.op()(self)

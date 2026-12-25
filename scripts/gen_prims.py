@@ -30,6 +30,7 @@ COMPARISONS = {
 }
 SIGNS = {"Neg": ("neg", "-")}
 ELEMENTWISE = {"Exp", "Log", "Sqrt", "Tanh"}
+INTERNAL = {"ScatterAdd"}  # only a slot
 # Op -> (dtype of x, dtype of y), ...
 REDUCTIONS = {
     "Sum": [("bool_", "i64"), ("D: DType", "D")],
@@ -146,6 +147,17 @@ def astype[DT: DType, B](x: Tensor[DT, B]) -> None:
     assert_type(x.astype(f32), Tensor[f32, B])
 """,
     ),
+    "Concat": (
+        """
+    def concat[*R, *O](self, other: Tensor[DT, *R], axis: int | TypeVar) -> Tensor[DT, *O]:
+        return concat.op(axis)(self, other)
+""",
+        """
+def concat[DT: DType, B, T, S, U](x: Tensor[DT, B, T], y: Tensor[DT, B, S]) -> Tensor[DT, B, U]:
+    x.concat(y, -1)
+    return x.concat(y, T)
+""",
+    ),
     "Detach": (
         """
     def detach(self) -> Tensor[DT, *S]:
@@ -197,6 +209,27 @@ def reshape[DT: DType, B, K, *S](x: Tensor[DT, *S, B, K]) -> Tensor[DT, *S, K, B
         """
 def softmax[F: Float, B, K](x: Tensor[F, B, K]) -> None:
     assert_type(x.softmax(K), Tensor[F, B, K])
+""",
+    ),
+    "Split": (
+        """
+    def split[*O](self, axis: int | TypeVar, sizes: tuple[int | TypeVar, ...]) -> tuple[Tensor[DT, *O], ...]:
+        return split.op(axis, sizes)(self)
+""",  # noqa: E501
+        """
+def split[DT: DType, B, K, M, N](x: Tensor[DT, B, K]) -> Tensor[DT, B, M]:
+    a, _ = x.split(K, (M, N))
+    return a
+""",
+    ),
+    "Take": (
+        """
+    def take[*I, *O](self, idx: Tensor[i64, *I] | Tensor[i32, *I], axis: int | TypeVar) -> Tensor[DT, *O]:
+        return take.op(axis)(self, idx)
+""",  # noqa: E501
+        """
+def take[DT: DType, V, C, B, T](x: Tensor[DT, V, C], idx: Tensor[i64, B, T]) -> Tensor[DT, B, T, C]:
+    return x.take(idx, V)
 """,
     ),
     "Transpose": (
@@ -318,6 +351,8 @@ def generate(ops: dict[str, str]) -> dict[Path, str]:
     slots = "".join(f"{slot} = Primitive()\n" for slot in ops)
     operators, methods, probes = "", "", ""
     for slot, op in ops.items():
+        if op in INTERNAL:
+            continue
         if op in REDUCTIONS:
             for n, (x, y) in enumerate(REDUCTIONS[op]):
                 params = f"{x}, " if ":" in x else ""
