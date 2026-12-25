@@ -5,6 +5,7 @@ from axon._core.ops.add import Add
 from axon._core.ops.argmax import ArgMax
 from axon._core.ops.astype import AsType
 from axon._core.ops.concat import Concat
+from axon._core.ops.cross_entropy import CrossEntropy
 from axon._core.ops.detach import Detach
 from axon._core.ops.div import Div
 from axon._core.ops.eq import Eq
@@ -38,6 +39,7 @@ tensor.add.op = Add
 tensor.argmax.op = ArgMax
 tensor.astype.op = AsType
 tensor.concat.op = Concat
+tensor.cross_entropy.op = CrossEntropy
 tensor.detach.op = Detach
 tensor.div.op = Div
 tensor.eq.op = Eq

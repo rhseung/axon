@@ -30,7 +30,7 @@ COMPARISONS = {
 }
 SIGNS = {"Neg": ("neg", "-")}
 ELEMENTWISE = {"Exp", "Log", "Sqrt", "Tanh"}
-INTERNAL = {"ScatterAdd"}  # only a slot
+INTERNAL = {"CrossEntropy", "ScatterAdd"}  # only a slot
 # Op -> (dtype of x, dtype of y), ...
 REDUCTIONS = {
     "Sum": [("bool_", "i64"), ("D: DType", "D")],
