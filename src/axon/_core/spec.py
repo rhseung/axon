@@ -1,7 +1,7 @@
 """Spec: a Tensor without data."""
 
 from dataclasses import dataclass
-from typing import cast
+from typing import cast, overload
 
 from axon._core.backend import Array, Backend, Namespace, backend_of
 from axon._core.dtype import DType, promote
@@ -25,8 +25,15 @@ class Spec[DT: DType, *S]:
     def xp(self) -> Namespace[Array, object]:
         return self.backend.xp
 
-    def cast[D: DType, *A](self, x: Tensor[D, *A]) -> Array:
-        return self.backend.cast(x._data, self.dtype)
+    @overload
+    def cast[D: DType, *A](self, x: Tensor[D, *A], /) -> Array: ...
+    @overload
+    def cast[D: DType, *A, E: DType, *B](
+        self, x: Tensor[D, *A], y: Tensor[E, *B], /
+    ) -> tuple[Array, Array]: ...
+    def cast[D: DType, *A](self, *xs: Tensor[D, *A]) -> Array | tuple[Array, ...]:
+        out = tuple(self.backend.cast(x._data, self.dtype) for x in xs)
+        return out[0] if len(out) == 1 else out
 
     def wrap(self, data: Array) -> Tensor[DT, *S]:
         return Tensor(self.backend.cast(data, self.dtype), self.dtype, self.shape)

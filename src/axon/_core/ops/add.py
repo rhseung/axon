@@ -16,7 +16,7 @@ from axon._core.tensor import Tensor
 class Add[DT: DType, *S](Op[Tensor[DT, *S], Tensor[DT, *S], Tensor[DT, *S]]):
     def forward(self, a: Tensor[DT, *S], b: Tensor[DT, *S], /) -> Tensor[DT, *S]:
         out = Spec.of(a, b)
-        x, y = out.cast(a), out.cast(b)
+        x, y = out.cast(a, b)
         return out.wrap(out.xp.add(x, y))
 
     def backward(self, g: Tensor[DT, *S], /) -> tuple[Tensor[DT, *S], Tensor[DT, *S]]:
