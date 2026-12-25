@@ -1,4 +1,4 @@
-"""Mul: y = a · b, ga = g · b, gb = g · a"""
+"""Mul: y = a * b, ga = g * b, gb = g * a"""
 
 from axon._core.dtype import DType
 from axon._core.op import Op

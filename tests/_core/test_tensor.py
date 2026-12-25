@@ -1,5 +1,3 @@
-"""값, dtype, 축 이름이 같이 다니는지, 밖으로는 이름 있는 변환으로만 나가는지 봐요."""
-
 import ml_dtypes
 import numpy as np
 import pytest

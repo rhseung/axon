@@ -1,4 +1,4 @@
-"""Binding: 타입 매개변수(B, D, *S)마다 실제로 무엇이 묶였는지 적어 두는 표."""
+"""Binding: what each type parameter (B, D, *S) is bound to."""
 
 from annotationlib import Format
 from collections.abc import Iterable, Iterator, Mapping
@@ -24,17 +24,13 @@ class StarHint(Protocol):  # *S
 
 
 class Binding:
-    """힌트 `Tensor[f32, B, D]` 를 텐서의 (dtype, 축, 축) 과 한 칸씩 맞춰요.
-
-    매개변수마다 텐서에서 잘라 온 조각을 튜플로 들고 있어요. `B` 는 늘 한 칸이고 `*S` 는 몇 칸이든
-    돼서, 둘을 같은 규칙으로 비교해요. dtype 매개변수(`forward[D: DType]`)도 한 칸짜리 조각이에요.
-    """
+    """{DT: (f32,), B: (B=32,), *S: (T=8, C=16)}"""
 
     def __init__(self, found: Mapping[Param, Slots]) -> None:
         self.found: dict[Param, Slots] = dict(found)
 
     def match(self, hint: object, x: object, where: str) -> None:
-        """x 가 힌트에 맞는지 보고, 처음 나온 매개변수를 x 의 축에 묶어요. 이름은 아직 안 붙여요."""
+        """Check x against the hint and bind new parameters. Names come later, in `fill`."""
         if isinstance(hint, str):
             raise TypeError(
                 f"{where} hint is a string, remove the quotes or the annotations import"
@@ -53,13 +49,13 @@ class Binding:
                     raise TypeError(f"{where} {_show(part)}, expected {_show(known)}")
                 raise ShapeError(f"{where} {x.shape}, expected {_shape(hint, before)}")
             if _is_param(param):
-                # 한쪽만 이름이 있으면 그 이름을 남겨요. 그래서 인자 순서가 바뀌어도 이름이 같아요
+                # keep the named one, so argument order doesn't matter
                 self.found[param] = tuple(
                     k if isinstance(k, Axis) else p for k, p in zip(known, part, strict=True)
                 )
 
     def fill(self, params: Iterable[object]) -> None:
-        """이름 없는 축에 매개변수의 이름을 붙이고, 안 묶인 건 기본값(`K = C // N`)을 계산해요."""
+        """Name unnamed axes, compute defaults (`K = C // N`)."""
         for param in params:
             if not isinstance(param, TypeVar):
                 continue  # *S has no name per axis
@@ -74,7 +70,7 @@ class Binding:
             self.found[param] = (value,)
 
     def attach(self, hint: object, x: object) -> object:
-        """이름 없는 축에 묶인 이름을 붙인 텐서. match 와 fill 다음에 불러요."""
+        """x with its unnamed axes named. After `match` and `fill`."""
         if not _is_tensor(hint) or not isinstance(x, Tensor):
             return x
         if all(isinstance(a, Axis) for a in x.shape):
@@ -86,10 +82,9 @@ class Binding:
         return x._renamed(Shape(axes))
 
     def into(self, f: FunctionType) -> FunctionType:
-        """본문의 B, D 가 묶인 축을 가리키는 f 의 복사본.
+        """Copy of f whose body sees real axes in `x.sum(T)` or `net.Linear[C, F]()`.
 
-        타입 매개변수는 함수가 바깥에서 붙잡은 변수(클로저)예요. 그 칸만 갈아 끼우면 본문의
-        `x.sum(T)` 나 `net.Linear[C, F]()` 가 실제 축으로 계산돼요.
+        Type parameters are closure variables, so only those cells change.
         """
         return self._into(f, {param: self._value(param) for param in self.found})
 
@@ -126,7 +121,7 @@ class Binding:
 def _replace(cell: CellType, values: Mapping[Param, Slot | Shape]) -> CellType:
     try:
         content = cell.cell_contents
-    except ValueError:  # 아직 값이 없는 칸 (나중에 정의되는 바깥 변수)
+    except ValueError:  # empty cell: outer variable not set yet
         return cell
     return CellType(values[content]) if _is_param(content) and content in values else cell
 
@@ -137,7 +132,7 @@ def _same_length[D: DType, *S](hint: TensorHint, x: Tensor[D, *S]) -> bool:
 
 
 def _split[D: DType, *S](hint: TensorHint, x: Tensor[D, *S]) -> Iterator[tuple[object, Slots]]:
-    """힌트의 칸마다 (매개변수, 텐서에서 그 칸에 온 조각). `*S` 가 남는 축을 다 가져가요."""
+    """(B, *S) and (2, 3, 4) -> (B, (2,)), (S, (3, 4))"""
     wants, given = hint.__args__, (x.dtype, *x.shape)
     extra = len(given) - len(wants)
     start = 0

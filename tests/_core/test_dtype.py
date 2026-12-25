@@ -1,5 +1,3 @@
-"""dtype 승격이 설계의 표와 맞는지, 순서와 묶는 방법에 상관없는지 봐요."""
-
 from itertools import product
 
 import ml_dtypes
@@ -13,7 +11,7 @@ type DT = type[DType]
 
 
 def join(a: DT | None, b: DT | None) -> DT | None:
-    """promote 와 같지만 오류를 None 으로 바꿔요. None 은 무엇과 섞어도 None."""
+    """promote, with None for an error."""
     if a is None or b is None:
         return None
     try:
@@ -29,7 +27,7 @@ def join(a: DT | None, b: DT | None) -> DT | None:
         (f16, f32, f32),
         (bf16, f32, f32),
         (f32, f64, f64),
-        (f16, bf16, f32),  # 서로를 담지 못해서 둘 다 담는 f32
+        (f16, bf16, f32),
     ],
 )
 def test_promote_same_kind(a: DT, b: DT, expected: DT) -> None:
@@ -65,7 +63,7 @@ def test_promote_is_associative() -> None:
 )
 def test_digits_and_exp_match_real_formats(dtype: DT, real: type) -> None:
     info = ml_dtypes.finfo(real)
-    assert (dtype.digits, dtype.exp) == (info.nmant + 1, info.nexp)  # 맨 앞 1 은 저장하지 않아요
+    assert (dtype.digits, dtype.exp) == (info.nmant + 1, info.nexp)  # + the implicit leading 1
 
 
 @pytest.mark.parametrize(

@@ -1,1 +1,1 @@
-"""사용자가 직접 import 하지 않는 속."""
+"""Internals, not for import by users."""

@@ -1,5 +1,3 @@
-"""Fn 을 지날 때 축 이름이 붙고 이어지는지, 힌트와 다른 입력·출력이 걸리는지 봐요."""
-
 import numpy as np
 import pytest
 
@@ -9,7 +7,6 @@ from axon._core.shape import Axis, ShapeError
 
 
 def zeros[*S](*shape: int) -> Tensor[f32, *S]:
-    """축에 Axis 를 넘기면 이름이 있고, 숫자를 넘기면 없어요."""
     return zeros_of(f32, *shape)
 
 
@@ -17,7 +14,7 @@ def zeros_of[D: DType, *S](dtype: type[D], *shape: int) -> Tensor[D, *S]:
     return Tensor.from_numpy(np.zeros(shape, dtype=np.bool_), dtype)._renamed(Shape(shape))
 
 
-# 부르는 쪽의 축. Fn 안의 이름(B, D)과 일부러 다르게 지었어요
+# the caller's axes, named unlike those in the Fns
 N = Axis("N", 8)
 F = Axis("F", 784)
 
@@ -40,7 +37,7 @@ class Heads[C, N, K = C // N](ax.Fn):
         self.layers = layers
 
 
-# 크기 묶기
+# Sizes
 
 
 def test_sizes_make_a_subclass() -> None:
@@ -53,7 +50,7 @@ def test_sizes_make_a_subclass() -> None:
 
 def test_caller_axis_keeps_its_name() -> None:
     assert Same[Axis("C", 784)].__name__ == "Same[C=784]"
-    assert Same[Axis("C", 784)] is not Same[784]  # 크기만 보는 캐시면 같은 클래스가 돼요
+    assert Same[Axis("C", 784)] is not Same[784]  # same size, other name
 
 
 def test_derived_axis() -> None:
@@ -105,7 +102,7 @@ def test_axes_pass_down_and_through_inheritance() -> None:
             model(zeros(2, 9))
 
 
-# 호출
+# Calls
 
 
 def test_unnamed_input_gets_names() -> None:
@@ -113,7 +110,7 @@ def test_unnamed_input_gets_names() -> None:
     x = zeros(32, 784)
     y = model(x)
     assert repr(model.seen) == repr(y.shape) == "(B=32, D=784)"
-    assert repr(x.shape) == "(32, 784)"  # 넘긴 텐서는 그대로예요
+    assert repr(x.shape) == "(32, 784)"  # unchanged
     assert repr(model(x=x).shape) == "(B=32, D=784)"
 
 
@@ -177,7 +174,7 @@ def test_default_makes_another_axis_of_the_same_size() -> None:
     model = Attention()
     assert repr(model(zeros(8, 8)).shape) == "(B=8, S=8)"
     assert repr(model.seen) == "(B=8, T=8, S=8)"
-    model(zeros(2, 5))  # 앞 호출의 크기가 남아 있으면 안 돼요
+    model(zeros(2, 5))  # sizes of the last call are gone
     assert repr(model.seen) == "(B=2, T=5, S=5)"
 
 
@@ -195,7 +192,7 @@ def test_floor_division_in_the_body() -> None:
 def test_star_takes_any_axes() -> None:
     model = Pointwise()
     y = model(zeros(N, 3), zeros(8, 3))
-    assert repr(y.shape) == "(N=8, 3)"  # *S 에는 붙일 이름이 없어요
+    assert repr(y.shape) == "(N=8, 3)"  # *S gives no names
     assert repr(model.seen) == "((N=8, 3), (N=8, 3))"
     assert repr(model(zeros(), zeros()).shape) == "()"
     for wrong in [(3, 2), (2,), (2, 3, 1)]:

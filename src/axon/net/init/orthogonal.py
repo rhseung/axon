@@ -1,13 +1,6 @@
-"""Orthogonal: 직교 행렬로 시작해요.
+"""Orthogonal(*, gain=1.0): A = QR for a normal A, then gain * Q * sign(diag(R))
 
-RNN/LSTM 의 은닉→은닉 행렬처럼 같은 행렬을 여러 번 곱할 때 크기를 보존해요.
-
-- 생성: `Orthogonal(*, gain: float = 1.0)`
-- 만드는 법: 표준정규 행렬 A 를 뽑아 QR 분해 A = QR,
-  Q 에 sign(diag(R)) 을 곱해 부호를 고르게 하고 gain 을 곱해요.
-- 정사각이 아니면 큰 쪽으로 만들고 잘라요 (행이나 열이 서로 직교).
-- 3차원 이상(Conv 커널)은 첫 축과 나머지 축의 곱으로 펴서 만들고 다시 접어요.
-- QR 은 Array API 의 linalg 확장(`xp.linalg.qr`)을 써요. 백엔드마다 있는지 확인이 필요해요.
-
-아직 구현 전이에요. 같이 써요.
+Not square: make the larger square and cut it.
+3-d and up: flatten all but the first axis.
+TODO: does every backend have xp.linalg.qr?
 """

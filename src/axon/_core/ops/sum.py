@@ -1,4 +1,4 @@
-"""Sum: y = Σ_k x, gx = g spread along K"""
+"""Sum: y = x.sum(K), gx = g spread along K"""
 
 from axon._core.dtype import DType, bool_
 from axon._core.op import Op

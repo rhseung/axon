@@ -1,5 +1,3 @@
-"""백엔드가 달라도 dtype, 값, 복사, 난수 규칙이 같은지 봐요."""
-
 import io
 from collections.abc import Callable
 from typing import cast
@@ -19,7 +17,7 @@ def skip_if_unsupported(backend: Backend, dtype: type[DType]) -> None:
         import mlx.core as mx
 
         if mx.default_device().type == mx.gpu:
-            pytest.skip("Metal 은 f64 를 계산하지 못해요")
+            pytest.skip("no f64 on Metal")
 
 
 @pytest.mark.parametrize("dtype", DTYPES)
@@ -58,7 +56,7 @@ def test_cast_makes_zero_dim_array(backend: Backend) -> None:
 
 @pytest.mark.parametrize("dtype", FLOATS)
 def test_sum_does_not_stall(backend: Backend, dtype: type[DType]) -> None:
-    # bf16 은 256, f16 은 2048 에서 1 을 더해도 그대로예요
+    # 256 + 1 = 256 in bf16, 2048 + 1 = 2048 in f16
     skip_if_unsupported(backend, dtype)
     x = backend.from_numpy(np.ones((4096, 2)), dtype)
     y = backend.sum(x, axis=0, dtype=dtype)
@@ -72,11 +70,11 @@ def test_sum_of_bool_and_int(backend: Backend) -> None:
     assert backend.dtype_of(count) == i64
     np.testing.assert_array_equal(backend.to_numpy(count), [[1], [2]])
 
-    big = backend.from_numpy(np.full(4, 2**30), i32)  # 합은 i32 를 넘어요
+    big = backend.from_numpy(np.full(4, 2**30), i32)  # the sum overflows i32
     assert backend.to_numpy(backend.sum(big, axis=None, dtype=i64)) == 2**32
 
 
-# 프리미티브가 쓸 표준 함수들. 같은 식이 백엔드마다 같은 값을 내야 해요.
+# xp functions agree between backends
 STANDARD: dict[str, Callable[[Namespace[Array, object], Array, Array], Array]] = {
     "add": lambda xp, a, b: xp.add(a, b),
     "subtract": lambda xp, a, b: xp.subtract(a, b),
@@ -123,7 +121,7 @@ def test_random_is_decided_by_key(backend: Backend, draw: str) -> None:
     assert x.shape == (100, 3)
     assert backend.dtype_of(x) == f32
     np.testing.assert_array_equal(backend.to_numpy(x), backend.to_numpy(f(0, (100, 3))))
-    # 이웃한 key 가 같은 수열을 몇 칸 밀어 쓴 것이면 안 돼요
+    # not one stream, shifted
     values = [set(backend.to_numpy(f(key, (100, 3))).ravel().tolist()) for key in (0, 1)]
     assert len(values[0] & values[1]) < 5
     f(2**64 - 1, (1,))
@@ -148,13 +146,13 @@ def test_compute_finishes_optimizer_state_too() -> None:
         batch = mx.full((1_000_000,), float(step))  # f32 4 MB
         m = 0.9 * m + batch[:8]
         w = w - 0.1 * m
-        backend.compute(w)  # m 은 넘기지 않아요
+        backend.compute(w)  # not m
         del batch
-    # m 이 배치를 붙잡고 있으면 200 MB 가 남아요
+    # 200 MB if m keeps the batches alive
     assert mx.get_active_memory() - before < 10_000_000
     dot = io.StringIO()
     mx.export_to_dot(dot, m)
-    assert "->" not in dot.getvalue()  # m 도 계산이 끝나서 남은 연산이 없어요
+    assert "->" not in dot.getvalue()  # m is computed too
 
 
 def test_f64_on_metal_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
