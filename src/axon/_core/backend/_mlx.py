@@ -1,7 +1,6 @@
 """MLX: 표준 밖 차이만 (dtype 대응, Metal 에서 f64 오류, bf16 내보내기, 지연 계산, 난수)."""
 
 from collections.abc import Mapping
-from typing import Any, ClassVar
 
 import mlx.core as mx
 import numpy as np
@@ -10,10 +9,10 @@ from axon._core.backend._base import Backend, DTypeName
 from axon._core.backend._numpy import NumPyBackend
 
 
-class MLXBackend(Backend[mx.array]):
+class MLXBackend(Backend[mx.array, mx.Dtype]):
     name = "mlx"
     xp = mx
-    dtypes: ClassVar[Mapping[DTypeName, Any]] = {
+    dtypes: Mapping[DTypeName, mx.Dtype] = {
         "bool_": mx.bool_,
         "i32": mx.int32,
         "i64": mx.int64,
@@ -23,7 +22,7 @@ class MLXBackend(Backend[mx.array]):
         "f64": mx.float64,
     }
 
-    def dtype(self, name: DTypeName) -> Any:
+    def dtype(self, name: DTypeName) -> mx.Dtype:
         if name == "f64" and mx.default_device().type == mx.gpu:
             raise TypeError("Metal 은 f64 를 계산하지 못해요. f32 를 쓰거나 NumPy 백엔드를 쓰세요")
         return super().dtype(name)

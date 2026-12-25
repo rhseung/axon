@@ -1,15 +1,24 @@
 """load: 이름으로 백엔드를 가져와요."""
 
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Literal, overload
 
-from axon._core.backend._base import Backend
+from axon._core.backend._numpy import NumPyBackend
+
+if TYPE_CHECKING:
+    from axon._core.backend._mlx import MLXBackend
 
 type BackendName = Literal["numpy", "mlx", "cupy"]
 
-_loaded: dict[str, Backend[Any]] = {}
+_loaded: dict[str, NumPyBackend | MLXBackend] = {}
 
 
-def load(name: BackendName) -> Backend[Any]:
+@overload
+def load(name: Literal["numpy"]) -> NumPyBackend: ...
+@overload
+def load(name: Literal["mlx"]) -> MLXBackend: ...
+@overload
+def load(name: BackendName) -> NumPyBackend | MLXBackend: ...
+def load(name: BackendName) -> NumPyBackend | MLXBackend:
     """백엔드를 가져와요. 한 번 만든 것은 다시 써요.
 
     functools.cache 를 쓰면 ty 가 인자 타입을 잃어서 `load("torch")` 를 못 잡아요.
@@ -19,11 +28,9 @@ def load(name: BackendName) -> Backend[Any]:
     return _loaded[name]
 
 
-def _create(name: BackendName) -> Backend[Any]:
+def _create(name: BackendName) -> NumPyBackend | MLXBackend:
     match name:
         case "numpy":
-            from axon._core.backend._numpy import NumPyBackend
-
             return NumPyBackend()
         case "mlx":  # 선택 설치라 실제로 부를 때만 import 해요
             try:

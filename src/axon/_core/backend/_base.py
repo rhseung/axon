@@ -2,32 +2,30 @@
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from typing import Any, ClassVar, Literal
+from typing import ClassVar, Literal
 
 import numpy as np
 
 from axon._core.backend._array import Array
+from axon._core.backend._namespace import Axes, Namespace
 
 type DTypeName = Literal["bool_", "i32", "i64", "f16", "bf16", "f32", "f64"]
 
 
-class Backend[A: Array](ABC):
-    """배열 라이브러리 하나를 감싸요. A 는 그 라이브러리의 배열 타입이에요.
+class Backend[A: Array = Array, D = object](ABC):
+    """배열 라이브러리 하나를 감싸요. A 는 배열, D 는 dtype 객체의 타입이에요.
 
-    계산은 여기 없어요. 연산은 배열에서 바로 표준 함수를 꺼내 써요.
-
-        xp = x.__array_namespace__()
-        y = xp.exp(x)
+    계산은 여기 없어요. 연산은 `backend_of(x).xp` 의 표준 함수를 써요.
 
     여기에는 표준 함수만으로는 결과가 갈리는 것만 둬요: dtype 이름, 결과 dtype, 합, NumPy 와
     주고받기, 미뤄 둔 계산 끝내기, 난수.
     """
 
     name: ClassVar[str]
-    xp: ClassVar[Any]  # 표준 함수가 들어 있는 모듈 (numpy, mlx.core)
-    dtypes: ClassVar[Mapping[DTypeName, Any]]  # 우리 이름 → 라이브러리의 dtype 객체
+    xp: Namespace[A, D]  # numpy, mlx.core
+    dtypes: Mapping[DTypeName, D]  # 우리 이름 → 라이브러리의 dtype 객체
 
-    def dtype(self, name: DTypeName) -> Any:
+    def dtype(self, name: DTypeName) -> D:
         """우리 이름을 라이브러리의 dtype 객체로 바꿔요."""
         return self.dtypes[name]
 
@@ -52,7 +50,7 @@ class Backend[A: Array](ABC):
         self,
         x: A,
         *,
-        axis: int | tuple[int, ...] | None,
+        axis: Axes,
         dtype: DTypeName,
         keepdims: bool = False,
     ) -> A:
@@ -63,8 +61,8 @@ class Backend[A: Array](ABC):
         - 정수는 결과 dtype 으로 먼저 올려야 더하는 도중에 넘치지 않아요.
         """
         wide: DTypeName = "f32" if dtype in ("f16", "bf16") else dtype
-        total = self.xp.sum(self.cast(x, wide), axis=axis, keepdims=keepdims)
-        return self.cast(total, dtype)
+        total = self.xp.sum(self.cast(x, wide), axis=axis, keepdims=True)
+        return self.cast(total if keepdims else self.xp.squeeze(total, axis=axis), dtype)
 
     @abstractmethod
     def from_numpy(self, a: np.ndarray, dtype: DTypeName) -> A:
