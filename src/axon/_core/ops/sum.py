@@ -26,7 +26,7 @@ class Sum[DT: DType, *S, *O](Op[Tensor[DT, *S], Tensor[DT, *O]]):
 
         out = Spec.of(x, shape=self.over.out)
         if x.dtype is bool_:
-            out = out.to(cast("type[DT]", i64))
+            out = out.returns(cast("type[DT]", i64))
 
         axes = self.over.axes
         total = out.backend.sum(out.cast(x), axis=axes, dtype=out.dtype, keepdims=self.keep)
