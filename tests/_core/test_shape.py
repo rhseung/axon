@@ -154,4 +154,15 @@ def test_broadcast_mismatch(a: tuple[int, ...], b: tuple[int, ...]) -> None:
 def test_broadcast_error_shows_shapes_and_the_pair() -> None:
     with pytest.raises(ShapeError) as error:
         broadcast(Shape((B, K)), Shape((T, K)), "+")
-    assert str(error.value) == "(B=8, K=10) + (T=8, K=10): B=8 != T=8"
+    assert str(error.value) == "cannot broadcast (B=8, K=10) + (T=8, K=10), axis 0: B=8 != T=8"
+
+
+def test_broadcast_error_shows_the_missing_axis() -> None:
+    with pytest.raises(ShapeError) as error:
+        broadcast(Shape((B, T, K)), Shape((B, K)), "+")
+    assert str(error.value) == (
+        "cannot broadcast (B=8, T=8, K=10) + (B=8, K=10) as (1, B=8, K=10), axis 1: T=8 != B=8"
+    )
+    assert error.value.__notes__ == [
+        "  (B=8, T=8, K=10)\n+ (  1, B=8, K=10)\n          ^ T=8 != B=8"
+    ]

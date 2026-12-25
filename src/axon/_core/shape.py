@@ -98,7 +98,7 @@ def broadcast(a: Shape, b: Shape, op: str = "and") -> Shape:
     """
     axes: list[int] = []
     # 빈 자리도 늘어나는 축이라 이름 없는 1 로 채워요. 남은 규칙은 한 쌍에 대한 것뿐이에요
-    for x, y in zip_longest(reversed(a), reversed(b), fillvalue=1):
+    for i, (x, y) in enumerate(zip_longest(reversed(a), reversed(b), fillvalue=1)):
         if _expands(x):
             axes.append(y)
         elif _expands(y):
@@ -106,8 +106,32 @@ def broadcast(a: Shape, b: Shape, op: str = "and") -> Shape:
         elif x == y:  # 한쪽만 이름이 있어도 같다고 나와서, 이름 있는 쪽을 골라요
             axes.append(x if isinstance(x, Axis) else y)
         else:
-            raise ShapeError(f"{a} {op} {b}: {x} != {y}")
+            raise _cannot_broadcast(a, b, op, max(len(a), len(b)) - 1 - i)
     return Shape(reversed(axes))
+
+
+def _cannot_broadcast(a: Shape, b: Shape, op: str, axis: int) -> ShapeError:
+    """One line for editors. The note under it shows only in a traceback.
+
+    cannot broadcast (B, T, C) + (B, C) as (1, B, C), axis 1: T != B
+      (B, T, C)
+    + (1, B, C)
+          ^ T != B
+    """
+    ndim = max(len(a), len(b))
+    x, y = (Shape((1,) * (ndim - len(s)) + s) for s in (a, b))
+    left, right = (f"{s}" if s == full else f"{s} as {full}" for s, full in ((a, x), (b, y)))
+    pair = f"{x[axis]} != {y[axis]}"
+    error = ShapeError(f"cannot broadcast {left} {op} {right}, axis {axis}: {pair}")
+
+    widths = [max(len(str(p)), len(str(q))) for p, q in zip(x, y, strict=True)]
+    top, bottom = (
+        f"({', '.join(str(p).rjust(w) for p, w in zip(s, widths, strict=True))})" for s in (x, y)
+    )
+    margin = " " * (len(op) + 1)
+    caret = " " * (sum(widths[: axis + 1]) + 2 * axis) + "^"
+    error.add_note(f"{margin}{top}\n{op} {bottom}\n{margin}{caret} {pair}")
+    return error
 
 
 def _expands(axis: int) -> bool:

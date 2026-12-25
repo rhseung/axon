@@ -77,7 +77,7 @@ def test_broadcast(tmp_path: Path) -> None:
     )
     assert labels["y"] == "Tensor[f32, B, T, C]"
     assert "z" not in labels
-    assert problems == ["(B, T, C) + (B, C): T != B"]
+    assert problems == ["cannot broadcast (B, T, C) + (B, C) as (1, B, C), axis 1: T != B"]
 
 
 def test_missing_axis(tmp_path: Path) -> None:
