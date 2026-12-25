@@ -13,6 +13,7 @@ from axon._core.ops.gt import Gt
 from axon._core.ops.le import Le
 from axon._core.ops.log import Log
 from axon._core.ops.lt import Lt
+from axon._core.ops.matmul import MatMul
 from axon._core.ops.max import Max
 from axon._core.ops.mean import Mean
 from axon._core.ops.mul import Mul
@@ -41,6 +42,7 @@ tensor.gt.op = Gt
 tensor.le.op = Le
 tensor.log.op = Log
 tensor.lt.op = Lt
+tensor.matmul.op = MatMul
 tensor.max.op = Max
 tensor.mean.op = Mean
 tensor.mul.op = Mul

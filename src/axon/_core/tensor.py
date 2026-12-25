@@ -26,6 +26,7 @@ gt = Primitive()
 le = Primitive()
 log = Primitive()
 lt = Primitive()
+matmul = Primitive()
 max = Primitive()
 mean = Primitive()
 mul = Primitive()
@@ -432,6 +433,24 @@ class Tensor[DT: DType, *S]:
 
     def log[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return log.op()(self)
+
+    @overload  # x @ W
+    def __matmul__[F: Float, *B, M, K, N](
+        self: Tensor[F, *B, M, K], other: Tensor[F, K, N], /
+    ) -> Tensor[F, *B, M, N]: ...
+    @overload
+    def __matmul__[F: Float, *B, M, K, N](
+        self: Tensor[F, *B, M, K], other: Tensor[F, *B, K, N], /
+    ) -> Tensor[F, *B, M, N]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __matmul__[F: Float, *R, *O](
+        self: Tensor[F, *S], other: Tensor[F, *R], /
+    ) -> Tensor[F, *O]: ...
+    def __matmul__[D: DType, *R, *O](self, other: Tensor[D, *R], /) -> Tensor[D, *O]:
+        return matmul.op()(self, other) if isinstance(other, Tensor) else NotImplemented
+
+    def __imatmul__(self, other: Never, /) -> Never:  # else Python runs x = x @ y
+        raise TypeError("Tensor is immutable")
 
     @overload
     def max[D: DType](self: Tensor[D, *S]) -> Tensor[D]: ...

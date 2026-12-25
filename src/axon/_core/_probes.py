@@ -90,6 +90,14 @@ def lt[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, 
     _ = x < b  # shape unknown to ty
 
 
+def matmul[F: Float, B, T, K, N, M](
+    x: Tensor[F, B, K], w: Tensor[F, K, N], q: Tensor[F, B, N, T, K], k: Tensor[F, B, N, K, M]
+) -> None:
+    assert_type(x @ w, Tensor[F, B, N])
+    assert_type(q @ w, Tensor[F, B, N, T, N])
+    q @ k
+
+
 def max_0[D: DType, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
     assert_type(x.max(), Tensor[D])
     x.max(-1, keep=True)

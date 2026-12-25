@@ -202,6 +202,27 @@ def test_reshape_and_transpose(tmp_path: Path) -> None:
     assert not problems
 
 
+def test_attention(tmp_path: Path) -> None:
+    labels, problems = run(
+        tmp_path,
+        """
+        class Attention[C, N, K = C // N](ax.Fn):
+            def __init__(self) -> None:
+                self.q, self.k, self.v = Linear[C, C](), Linear[C, C](), Linear[C, C]()
+
+            def forward[B, T, S = T](self, x: Tensor[f32, B, T, C]) -> Tensor[f32, B, T, C]:
+                q = self.q(x).reshape(B, T, N, K).transpose(T, N)
+                k = self.k(x).reshape(B, S, N, K).transpose(S, N)
+                v = self.v(x).reshape(B, S, N, K).transpose(S, N)
+                att = (q @ k.transpose(S, K) / K**0.5).softmax(S)
+                bad = q @ k
+                return (att @ v).transpose(N, T).reshape(B, T, C)
+        """,
+    )
+    assert labels["att"] == "Tensor[f32, B, N, T, S]"
+    assert problems == ["cannot multiply (B, N, T, K) @ (B, N, S, K): K != S"]
+
+
 def test_bounds(tmp_path: Path) -> None:
     labels, problems = run(
         tmp_path,

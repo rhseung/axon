@@ -156,6 +156,29 @@ def detach[DT: DType, B](x: Tensor[DT, B]) -> None:
     assert_type(x.detach(), Tensor[DT, B])
 """,
     ),
+    "MatMul": (
+        """
+    @overload  # x @ W
+    def __matmul__[F: Float, *B, M, K, N](self: Tensor[F, *B, M, K], other: Tensor[F, K, N], /) -> Tensor[F, *B, M, N]: ...
+    @overload
+    def __matmul__[F: Float, *B, M, K, N](self: Tensor[F, *B, M, K], other: Tensor[F, *B, K, N], /) -> Tensor[F, *B, M, N]: ...
+    @overload  # other shapes: *O is unknown to ty, ax check knows it
+    def __matmul__[F: Float, *R, *O](self: Tensor[F, *S], other: Tensor[F, *R], /) -> Tensor[F, *O]: ...
+    def __matmul__[D: DType, *R, *O](self, other: Tensor[D, *R], /) -> Tensor[D, *O]:
+        return matmul.op()(self, other) if isinstance(other, Tensor) else NotImplemented
+
+    def __imatmul__(self, other: Never, /) -> Never:  # else Python runs x = x @ y
+        raise TypeError("Tensor is immutable")
+""",  # noqa: E501
+        """
+def matmul[F: Float, B, T, K, N, M](
+    x: Tensor[F, B, K], w: Tensor[F, K, N], q: Tensor[F, B, N, T, K], k: Tensor[F, B, N, K, M]
+) -> None:
+    assert_type(x @ w, Tensor[F, B, N])
+    assert_type(q @ w, Tensor[F, B, N, T, N])
+    q @ k
+""",
+    ),
     "Reshape": (
         """
     def reshape[*O](self, *shape: int | TypeVar) -> Tensor[DT, *O]:
