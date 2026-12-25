@@ -1,8 +1,8 @@
 import pytest
-from helpers import make
+from helpers import check_backward, exact, make
 
 import axon as ax
-from axon import DType, Tensor, bf16, bool_, f32, i32
+from axon import DType, Tensor, bf16, bool_, f32, i32, i64
 from axon._core.backend import Backend
 from axon._core.ops.sum import Sum
 from axon._core.shape import Axis, ShapeError
@@ -54,8 +54,9 @@ def test_bf16_does_not_stall(backend: Backend) -> None:
 
 
 def test_bool(backend: Backend) -> None:
-    with pytest.raises(TypeError, match="bool_"):
-        make(backend, [True, True], bool_, B).sum()
+    y = make(backend, [[True, True, False], [True, True, True]], bool_, B, K).sum(K)
+    assert y.dtype is backend.dtype_of(y._data) is i64
+    assert y.to_list() == [2, 3]
 
 
 def test_type_parameter_in_fn(backend: Backend) -> None:
@@ -68,16 +69,15 @@ def test_type_parameter_in_fn(backend: Backend) -> None:
 
 
 @pytest.mark.parametrize("keep", [False, True])
-def test_backward(backend: Backend, keep: bool) -> None:
-    op = Sum(B, keep=keep)
-    y = op.forward(make(backend, X, f32, B, K))
-    (gx,) = op.backward(make(backend, [[1, 2, 3]] if keep else [1, 2, 3], f32, *y.shape))
+@pytest.mark.parametrize("axis", [B, -1, None])
+def test_backward(axis: int | None, keep: bool) -> None:
+    check_backward(lambda: Sum(axis, keep=keep), exact(X, B, K))
+
+
+def test_backward_keeps_names_and_dtype(backend: Backend) -> None:
+    op = Sum(B)
+    op.forward(make(backend, X, bf16, B, K))
+    (gx,) = op.backward(make(backend, [1, 2, 3], bf16, K))
     assert gx.to_list() == [[1, 2, 3], [1, 2, 3]]
+    assert gx.dtype is bf16
     assert repr(gx.shape) == "(B=2, K=3)"
-
-
-def test_backward_all_axes(backend: Backend) -> None:
-    op = Sum()
-    op.forward(make(backend, X, f32, B, K))
-    (gx,) = op.backward(make(backend, 2, f32))
-    assert gx.to_list() == [[2, 2, 2], [2, 2, 2]]

@@ -187,8 +187,11 @@ class Expressions(Names):
         numbers = [type(a) for a in (*args, *kwargs.values()) if type(a) in (int, Count)]
         if name.startswith("_") or name in NEW_SIZES or Count in numbers:
             return None
-        is_axis = numbers and name != "where"
-        if is_axis and (name == "reshape" or has_star(x)):  # x.sum(-1) with *S: which axis?
+        if name == "reshape":
+            sizes = [a for a in args if isinstance(a, int)]
+            is_known = len(sizes) == len(args) and all(a > 0 for a in sizes)
+            return stand_in(x.dtype, Shape(sizes)) if is_known else None
+        if numbers and name != "where" and has_star(x):  # x.sum(-1): which axis?
             return None
 
         def run(x: object, *xs: object) -> object:

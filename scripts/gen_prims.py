@@ -108,10 +108,14 @@ UNARY = """
 
 REDUCTION = """
     @overload
+    def {slot}(self: Tensor[bool_, *S]) -> Tensor[i64]: ...
+    @overload
     def {slot}(self) -> Tensor[DT]: ...
+    @overload
+    def {slot}[*O](self: Tensor[bool_, *S], axis: int | TypeVar, *, keep: bool = False) -> Tensor[i64, *O]: ...
     @overload  # ty can't drop an axis, so *O is unknown
     def {slot}[*O](self, axis: int | TypeVar, *, keep: bool = False) -> Tensor[DT, *O]: ...
-    def {slot}[*O](self, axis: int | TypeVar | None = None, *, keep: bool = False) -> Tensor[DT, *O]:
+    def {slot}[D: DType, *O](self, axis: int | TypeVar | None = None, *, keep: bool = False) -> Tensor[D, *O]:
         return {slot}.op(axis, keep=keep)(self)
 """  # noqa: E501
 
@@ -135,6 +139,27 @@ def astype[DT: DType, B](x: Tensor[DT, B]) -> None:
         """
 def detach[DT: DType, B](x: Tensor[DT, B]) -> None:
     assert_type(x.detach(), Tensor[DT, B])
+""",
+    ),
+    "Reshape": (
+        """
+    def reshape[*O](self, *shape: int | TypeVar) -> Tensor[DT, *O]:
+        return reshape.op(*shape)(self)
+""",
+        """
+def reshape[DT: DType, B, K, *S](x: Tensor[DT, *S, B, K]) -> Tensor[DT, *S, K, B]:
+    return x.reshape(*S, K, B)
+""",
+    ),
+    "Transpose": (
+        """
+    def transpose[*O](self, a: int | TypeVar, b: int | TypeVar) -> Tensor[DT, *O]:
+        return transpose.op(a, b)(self)
+""",
+        """
+def transpose[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, K, B]:
+    x.transpose(-1, -2)
+    return x.transpose(B, K)
 """,
     ),
     "Where": (
@@ -194,8 +219,10 @@ def {slot}[F: Float, B](x: Tensor[F, B]) -> None:
 """
 
 REDUCTION_PROBE = """
-def {slot}[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, B]:
+def {slot}[DT: DType, B, K](x: Tensor[DT, B, K], m: Tensor[bool_, B, K]) -> Tensor[DT, B]:
     assert_type(x.{slot}(), Tensor[DT])
+    assert_type(m.{slot}(), Tensor[i64])
+    m.{slot}(K)
     x.{slot}(-1, keep=True)
     return x.{slot}(K)
 """

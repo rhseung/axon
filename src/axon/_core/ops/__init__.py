@@ -16,10 +16,12 @@ from axon._core.ops.mul import Mul
 from axon._core.ops.ne import Ne
 from axon._core.ops.neg import Neg
 from axon._core.ops.pow import Pow
+from axon._core.ops.reshape import Reshape
 from axon._core.ops.sqrt import Sqrt
 from axon._core.ops.sub import Sub
 from axon._core.ops.sum import Sum
 from axon._core.ops.tanh import Tanh
+from axon._core.ops.transpose import Transpose
 from axon._core.ops.where import Where
 
 tensor.add.op = Add
@@ -37,8 +39,10 @@ tensor.mul.op = Mul
 tensor.ne.op = Ne
 tensor.neg.op = Neg
 tensor.pow.op = Pow
+tensor.reshape.op = Reshape
 tensor.sqrt.op = Sqrt
 tensor.sub.op = Sub
 tensor.sum.op = Sum
 tensor.tanh.op = Tanh
+tensor.transpose.op = Transpose
 tensor.where.op = Where

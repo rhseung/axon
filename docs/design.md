@@ -266,8 +266,8 @@ ax.load("ckpt.safetensors", model=model, opt=opt)
 11. [ ] shape 도구 마무리
 12. [ ] MLX 를 Metal 에서 테스트
 13. [ ] 2단계 프리미티브와 GPT
-    - [x] pow, sqrt, tanh
-    - [ ] reshape, transpose, take, concat, split, var, softmax, Embedding, LayerNorm, GELU, 고계 미분
+    - [x] pow, sqrt, tanh, reshape, transpose
+    - [ ] take, concat, split, var, softmax, Embedding, LayerNorm, GELU, 고계 미분
 
 ## 열린 항목
 

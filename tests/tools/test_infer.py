@@ -182,6 +182,26 @@ def test_generic_dtype_and_star(tmp_path: Path) -> None:
     assert not problems
 
 
+def test_reshape_and_transpose(tmp_path: Path) -> None:
+    labels, problems = body(
+        tmp_path,
+        """
+        y = x.transpose(T, C)
+        z = y.transpose(-1, 0)
+        r = x.reshape(T, B, C)
+        h = x.reshape(B, 28, 28)
+        k = x.reshape(B, 2 * T, C)
+        l = x.reshape(B, -1)
+        """,
+    )
+    assert labels["y"] == "Tensor[f32, B, C, T]"
+    assert labels["z"] == "Tensor[f32, T, C, B]"
+    assert labels["r"] == "Tensor[f32, T, B, C]"
+    assert labels["h"] == "Tensor[f32, B, 28, 28]"
+    assert not {"k", "l"} & labels.keys()
+    assert not problems
+
+
 def test_bounds(tmp_path: Path) -> None:
     labels, problems = run(
         tmp_path,

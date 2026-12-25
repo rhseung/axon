@@ -121,6 +121,10 @@ def pow[D: Float, B, K](
     assert_type(x**m, Tensor[D, B, K])
 
 
+def reshape[DT: DType, B, K, *S](x: Tensor[DT, *S, B, K]) -> Tensor[DT, *S, K, B]:
+    return x.reshape(*S, K, B)
+
+
 def sqrt[F: Float, B](x: Tensor[F, B]) -> None:
     assert_type(x.sqrt(), Tensor[F, B])
 
@@ -139,14 +143,21 @@ def sub[D: Num, B, K](
     assert_type(i - 1, Tensor[i64, B, K])
 
 
-def sum[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, B]:
+def sum[DT: DType, B, K](x: Tensor[DT, B, K], m: Tensor[bool_, B, K]) -> Tensor[DT, B]:
     assert_type(x.sum(), Tensor[DT])
+    assert_type(m.sum(), Tensor[i64])
+    m.sum(K)
     x.sum(-1, keep=True)
     return x.sum(K)
 
 
 def tanh[F: Float, B](x: Tensor[F, B]) -> None:
     assert_type(x.tanh(), Tensor[F, B])
+
+
+def transpose[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, K, B]:
+    x.transpose(-1, -2)
+    return x.transpose(B, K)
 
 
 def where[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K], m: Tensor[bool_, B, K]) -> None:

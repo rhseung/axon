@@ -29,10 +29,12 @@ mul = Primitive()
 ne = Primitive()
 neg = Primitive()
 pow = Primitive()
+reshape = Primitive()
 sqrt = Primitive()
 sub = Primitive()
 sum = Primitive()
 tanh = Primitive()
+transpose = Primitive()
 where = Primitive()
 # </gen_prims: slots>
 
@@ -423,18 +425,32 @@ class Tensor[DT: DType, *S]:
     def log[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return log.op()(self)
 
+    def reshape[*O](self, *shape: int | TypeVar) -> Tensor[DT, *O]:
+        return reshape.op(*shape)(self)
+
     def sqrt[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return sqrt.op()(self)
 
     @overload
+    def sum(self: Tensor[bool_, *S]) -> Tensor[i64]: ...
+    @overload
     def sum(self) -> Tensor[DT]: ...
+    @overload
+    def sum[*O](
+        self: Tensor[bool_, *S], axis: int | TypeVar, *, keep: bool = False
+    ) -> Tensor[i64, *O]: ...
     @overload  # ty can't drop an axis, so *O is unknown
     def sum[*O](self, axis: int | TypeVar, *, keep: bool = False) -> Tensor[DT, *O]: ...
-    def sum[*O](self, axis: int | TypeVar | None = None, *, keep: bool = False) -> Tensor[DT, *O]:
+    def sum[D: DType, *O](
+        self, axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[D, *O]:
         return sum.op(axis, keep=keep)(self)
 
     def tanh[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return tanh.op()(self)
+
+    def transpose[*O](self, a: int | TypeVar, b: int | TypeVar) -> Tensor[DT, *O]:
+        return transpose.op(a, b)(self)
 
     @overload
     def where(self, cond: Tensor[bool_, *S], other: Tensor[DT, *S] | float) -> Tensor[DT, *S]: ...
