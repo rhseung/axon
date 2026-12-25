@@ -21,8 +21,10 @@ class Take[DT: DType, *S, *I, *O](Op[Tensor[DT, *S], Tensor[i64, *I], Tensor[DT,
     def forward(self, w: Tensor[DT, *S], idx: Tensor[i64, *I], /) -> Tensor[DT, *O]:
         if not issubclass(idx.dtype, integer):
             raise TypeError(f"take: idx {idx.dtype.name}, expected i32 or i64")
+
         self.idx, self.at = idx, w.shape.position(self.axis)
         before, (self.size, *after) = w.shape[: self.at], w.shape[self.at :]
+
         out = Spec.of(w, shape=Shape((*before, *idx.shape, *after)))
         return out.wrap(out.xp.take(out.cast(w), idx._data, axis=self.at))
 

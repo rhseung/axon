@@ -26,19 +26,21 @@ class CrossEntropy[F: floating, B, K](Op[Tensor[F, B, K], Tensor[i64, B], Tensor
             raise TypeError(f"cross_entropy: labels {t.dtype.name}, expected i32 or i64")
         if len(z.shape) != 2 or z.shape[:1] != t.shape:
             raise ShapeError(f"cross_entropy: {z.shape}, {t.shape}, expected (B, K), (B,)")
+
         self.dtype = z.dtype
         if z.dtype in (f16, bf16):  # the sum over B may pass 65504
             z = z.astype(cast("type[F]", f32))
+        self.z = z
+
         b, k = z.shape
         labels = backend_of(t._data).from_numpy(np.arange(k), t.dtype)
-        self.z = z
         self.hot = t.reshape(b, 1) == Tensor(labels, t.dtype, Shape((k,)))
 
         m = z.max(-1, keep=True)
         logsumexp = m + (z - m).exp().sum(-1, keep=True).log()
-        picked = z.where(self.hot, float("-inf")).max(
-            -1, keep=True
-        )  # inf loss if t is not in 0..K-1
+        # inf loss if t is not in 0..K-1
+        picked = z.where(self.hot, float("-inf")).max(-1, keep=True)
+
         return (logsumexp - picked).mean().astype(self.dtype)
 
     def backward(  # ty: ignore[incompatible-method-override]  # None for t

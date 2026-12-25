@@ -22,6 +22,7 @@ def test_matches_the_formula(
     y = CrossEntropy().forward(make(backend, Z, dtype, B, K), t)  # ty: ignore[invalid-argument-type]
     z = np.array(Z, np.float64)
     expected = (np.log(np.exp(z).sum(1)) - z[[0, 1], [2, 1]]).mean()
+
     assert y.dtype is backend.dtype_of(y._data) is dtype
     assert y.shape == ()
     assert math.isclose(y.item(), expected, rel_tol=error)
@@ -49,6 +50,7 @@ def test_label_out_of_range(backend: Backend) -> None:
 
 def test_errors(backend: Backend) -> None:
     z, t = make(backend, Z, f32, B, K), make(backend, [2, 1], i64, B)
+
     with pytest.raises(ShapeError, match=r"\(B=2, K=3\), \(K=3,\), expected \(B, K\), \(B,\)"):
         CrossEntropy().forward(z, make(backend, [0, 1, 2], i64, K))
     with pytest.raises(TypeError, match="labels f32"):

@@ -104,6 +104,7 @@ def test_import_star_keeps_builtin_bool() -> None:
 
 def test_not_a_dtype() -> None:
     x = ax.Tensor.from_list([1.0], f32)
+
     with pytest.raises(TypeError, match=r"^bool is not a dtype, use ax\.bool$"):
         x.astype(bool)  # ty: ignore[invalid-argument-type]
     with pytest.raises(TypeError, match=r"^floating is not a dtype$"):

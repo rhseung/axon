@@ -12,6 +12,7 @@ B, K = Axis("B", 2), Axis("K", 3)
 def test_argmax(backend: Backend, dtype: type[DType]) -> None:
     x = make(backend, [[1, 5, 5], [6, 4, 2]], dtype, B, K)
     y = x.argmax(K)
+
     assert y.to_list() == [1, 0]  # the first of equals
     assert y.dtype is backend.dtype_of(y._data) is i64
     assert repr(y.shape) == "(B=2,)"

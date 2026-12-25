@@ -19,6 +19,7 @@ class Transpose[DT: DType, *S, *O](Op[Tensor[DT, *S], Tensor[DT, *O]]):
         i, j = self.swap = x.shape.position(self.a), x.shape.position(self.b)
         order = list(range(len(x.shape)))
         order[i], order[j] = j, i
+
         out = Spec.of(x, shape=Shape(x.shape[k] for k in order))
         return out.wrap(out.xp.permute_dims(out.cast(x), tuple(order)))
 

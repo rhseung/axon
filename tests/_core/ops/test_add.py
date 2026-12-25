@@ -14,10 +14,12 @@ B, T, K = Axis("B", 2), Axis("T", 2), Axis("K", 3)
 def test_adds_by_axis_name(backend: Backend) -> None:
     x = make(backend, [[1, 2, 3], [4, 5, 6]], f32, B, K)
     b = make(backend, [10, 20, 30], f32, K)
+
     for y in (x + b, b + x):
         assert y.to_list() == [[11, 22, 33], [14, 25, 36]]
         assert y.dtype is f32
         assert repr(y.shape) == "(B=2, K=3)"
+
     assert x.to_list() == [[1, 2, 3], [4, 5, 6]]
 
 
@@ -90,9 +92,11 @@ def test_python_number_that_does_not_fit(backend: Backend) -> None:
     x = make(backend, [0], i32, 1)
     assert (x + (2**31 - 1)).to_list() == [2**31 - 1]
     assert (x + -(2**31)).to_list() == [-(2**31)]
+
     for number in (2**31, -(2**31) - 1, 2**80):
         with pytest.raises(OverflowError, match="i32"):
             x + number
+
     with pytest.raises(TypeError, match=r"astype\(f32\)"):
         x + 1.5
 
@@ -105,6 +109,7 @@ def test_scalars_stay_tensors(backend: Backend) -> None:
 
 def test_only_tensors_and_numbers() -> None:
     x = Tensor.from_list([1.0, 2.0], f64)
+
     for other in (np.ones(2), [1, 2], None):
         with pytest.raises(TypeError):  # the message depends on `other`
             x + other  # ty: ignore[unsupported-operator]

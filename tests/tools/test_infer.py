@@ -60,6 +60,7 @@ def test_reductions_by_name_and_position(tmp_path: Path) -> None:
         e = x.sum()
         """,
     )
+
     assert labels["a"] == "Tensor[f32, B, C]"
     assert labels["c"] == "Tensor[f32, B, T]"
     assert labels["d"] == "Tensor[f32, B, 1, C]"
@@ -75,6 +76,7 @@ def test_broadcast(tmp_path: Path) -> None:
         z = x + x.sum(T)
         """,
     )
+
     assert labels["y"] == "Tensor[f32, B, T, C]"
     assert "z" not in labels
     assert problems == ["cannot broadcast (B, T, C) + (B, C) as (1, B, C), axis 1: T != B"]
@@ -96,6 +98,7 @@ def test_call_uses_the_callers_names(tmp_path: Path) -> None:
         self.mlp.down(x)
         """,
     )
+
     assert labels["h"] == "Tensor[f32, B, T, C]"
     assert labels["u"] == "Tensor[f32, B, T, F]"
     assert labels["w"] == "Tensor[f32, F, C]"
@@ -120,6 +123,7 @@ def test_return_and_hints(tmp_path: Path) -> None:
             return x.sum(B), x.sum(K)
         """,
     )
+
     assert problems == [
         "y (B,), expected (K,)",
         "return (K,), expected (B,)",
@@ -156,6 +160,7 @@ def test_sizes(tmp_path: Path) -> None:
             model.fc(z)
         """,
     )
+
     assert labels["y"] == "Tensor[f32, B, K=10]"
     assert len(problems) == 1
 
@@ -174,6 +179,7 @@ def test_generic_dtype_and_star(tmp_path: Path) -> None:
             t = m.astype(f32)
         """,
     )
+
     assert labels["m"] == labels["r"] == "Tensor[D, *S, K]"
     assert labels["t"] == "Tensor[f32, *S, K]"
     assert labels["y"] == "Tensor[D, *S, K]"
@@ -194,6 +200,7 @@ def test_reshape_and_transpose(tmp_path: Path) -> None:
         l = x.reshape(B, -1)
         """,
     )
+
     assert labels["y"] == "Tensor[f32, B, C, T]"
     assert labels["z"] == "Tensor[f32, T, C, B]"
     assert labels["r"] == "Tensor[f32, T, B, C]"
@@ -219,6 +226,7 @@ def test_attention(tmp_path: Path) -> None:
                 return (att @ v).transpose(N, T).reshape(B, T, C)
         """,
     )
+
     assert labels["att"] == "Tensor[f32, B, N, T, S]"
     assert problems == ["cannot multiply (B, N, T, K) @ (B, N, S, K): K != S"]
 
@@ -234,6 +242,7 @@ def test_bounds(tmp_path: Path) -> None:
             z = w.sum(K)
         """,
     )
+
     assert labels["y"] == "Tensor[F, B, K]"
     assert labels["z"] == "Tensor[DType, B]"
     assert not problems
@@ -265,6 +274,7 @@ def test_branches_and_loops(tmp_path: Path) -> None:
         last = r
         """,
     )
+
     assert labels["s"] == labels["kept"] == labels["h"] == "Tensor[f32, B, T, C]"
     assert labels["last"] == "Tensor[f32, C]"
     assert not {"o", "z"} & labels.keys()
@@ -287,6 +297,7 @@ def test_unknown_is_silent(tmp_path: Path) -> None:
         f = x
         """,
     )
+
     assert not set("acdef") & labels.keys()
     assert not problems
 
@@ -295,6 +306,7 @@ def test_imports(tmp_path: Path) -> None:
     (tmp_path / "layers").mkdir()
     (tmp_path / "layers/__init__.py").write_text("from .linear import Linear as Dense\n")
     (tmp_path / "layers/linear.py").write_text(HEAD)
+
     for load, name in [
         ("import layers", "layers.Dense"),
         ("from layers import Dense", "Dense"),
@@ -338,6 +350,7 @@ def test_unsaved_text(tmp_path: Path) -> None:
     saved = Project(tmp_path)
     code = HEAD + "\ndef f[B, K](x: Tensor[f32, B, K]): ..."
     edited = saved.edit(file, Source(code))
+
     assert infer(edited, file).known[-1].label == "Tensor[f32, B, K]"
     assert len(infer(saved, file).known) == len(infer(edited.edit(file, None), file).known)
 
@@ -363,6 +376,7 @@ def test_operations(tmp_path: Path) -> None:
     """
     report, _ = report_of(tmp_path, HEAD + dedent(code))
     drawings = [o.drawing for o in report.operations]
+
     assert drawings == [
         "(B, T, C) -> (B, T, C)",
         "(*S, C) -> (*S, F)",
@@ -379,6 +393,7 @@ def test_axis_rules(tmp_path: Path) -> None:
         def g[K](self): ...
     """
     _, source = report_of(tmp_path, dedent(code))
+
     assert axis_rules(source, 3) == {"K": "C // N", "S": "T"}
     assert axis_rules(source, 4) == {}
     assert axis_rules(source, 1) == {}

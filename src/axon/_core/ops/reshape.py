@@ -16,10 +16,11 @@ class Reshape[DT: DType, *S, *O](Op[Tensor[DT, *S], Tensor[DT, *O]]):
         self.shape = Shape(shape)
 
     def forward(self, x: Tensor[DT, *S], /) -> Tensor[DT, *O]:
-        self.before = x.shape
         if x.shape.size != self.shape.size:
             sizes = f"{x.shape.size} != {self.shape.size}"
             raise ShapeError(f"reshape {x.shape} -> {self.shape}: {sizes}")
+
+        self.before = x.shape
         out = Spec.of(x, shape=self.shape)
         return out.wrap(out.xp.reshape(out.cast(x), self.shape))
 

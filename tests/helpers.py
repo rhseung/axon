@@ -40,12 +40,14 @@ def check_backward(op: Callable[[], object], *tensors: object) -> None:
     rng = np.random.default_rng(0)
     gs = [rng.normal(size=y.shape) for y in ys]
     g = tuple(_like(y, a) for y, a in zip(ys, gs, strict=True))
+
     grads = node.backward(g if len(g) > 1 else g[0])
     assert len(grads) == len(xs)
 
     for i, (x, grad) in enumerate(zip(xs, grads, strict=True)):
         if not issubclass(x.dtype, floating):
             continue
+
         assert grad is not None
         assert x.dtype is f64
 
@@ -58,6 +60,7 @@ def check_backward(op: Callable[[], object], *tensors: object) -> None:
             e = np.zeros(x.shape)
             e[at] = 1e-6
             expected[at] = (loss(x.to_numpy() + e) - loss(x.to_numpy() - e)) / 2e-6
+
         np.testing.assert_allclose(_unbroadcast(grad, x.shape), expected, rtol=1e-6, atol=1e-6)
 
 

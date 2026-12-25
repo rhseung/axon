@@ -13,6 +13,7 @@ X = [[1, 2, 3, 4], [5, 6, 7, 8]]
 def test_splits(backend: Backend) -> None:
     x = make(backend, X, bf16, B, K)
     a, b = x.split(K, (M, N))
+
     assert (a.to_list(), b.to_list()) == ([[1], [5]], [[2, 3, 4], [6, 7, 8]])
     assert (repr(a.shape), repr(b.shape)) == ("(B=2, M=1)", "(B=2, N=3)")
     assert a.dtype is backend.dtype_of(a._data) is bf16

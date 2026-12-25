@@ -20,10 +20,12 @@ type Compare = Callable[[object, object], Tensor[ax.bool, *tuple[object, ...]]]
 def test_compares_each_element(backend: Backend, compare: Compare) -> None:
     x = make(backend, [[1, 2, 3], [3, 2, 1]], f32, B, K)
     b = make(backend, [2, 2, 2], f32, K)
+
     for y in (compare(x, b), compare(x, 2)):
         assert y.dtype is backend.dtype_of(y._data) is ax.bool
         assert y.to_list() == [[compare(v, 2) for v in row] for row in [[1, 2, 3], [3, 2, 1]]]
         assert repr(y.shape) == "(B=2, K=3)"
+
     assert compare(2, x).to_list() == [
         [compare(2, v) for v in [1, 2, 3]],
         [compare(2, v) for v in [3, 2, 1]],
@@ -62,6 +64,7 @@ def test_errors(backend: Backend) -> None:
 
 def test_only_tensors_and_numbers() -> None:
     x = Tensor.from_list([1.0, 2.0], f32)
+
     for other in (np.ones(2), [1, 2], None):
         with pytest.raises(TypeError, match=f"Tensor == {type(other).__name__}"):
             x == other  # noqa: B015

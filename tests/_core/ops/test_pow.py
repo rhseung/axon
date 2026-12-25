@@ -13,9 +13,11 @@ def test_powers(backend: Backend) -> None:
     x = make(backend, [[1, 2, 3], [4, 5, 6]], f32, B, K)
     assert (x**2).to_list() == [[1, 4, 9], [16, 25, 36]]
     assert (2**x).to_list() == [[2, 4, 8], [16, 32, 64]]
+
     y = x ** make(backend, [0, 1, 2], f32, K)
     assert y.to_list() == [[1, 2, 9], [1, 5, 36]]
     assert repr(y.shape) == "(B=2, K=3)"
+
     root = make(backend, [4, 9], f16, B) ** 0.5
     assert root.dtype is backend.dtype_of(root._data) is f16
     assert root.to_list() == [2, 3]

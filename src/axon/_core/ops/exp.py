@@ -13,6 +13,7 @@ class Exp[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S]]):
 
     def forward(self, x: Tensor[F, *S], /) -> Tensor[F, *S]:
         require_float(x.dtype, "exp")
+
         out = Spec.of(x)
         self.y = out.wrap(out.xp.exp(out.cast(x)))
         return self.y

@@ -14,10 +14,12 @@ X = [[1, 2, 3], [4, 5, 6]]
 @pytest.mark.parametrize("dtype", [f32, i32])
 def test_drops_axis_by_name_or_position(backend: Backend, dtype: type[DType]) -> None:
     x = make(backend, X, dtype, B, K)
+
     for y in (x.sum(K), x.sum(-1)):
         assert y.to_list() == [6, 15]
         assert repr(y.shape) == "(B=2,)"
         assert y.dtype is backend.dtype_of(y._data) is dtype
+
     assert x.sum(B).to_list() == [5, 7, 9]
 
 
@@ -78,6 +80,7 @@ def test_backward_keeps_names_and_dtype(backend: Backend) -> None:
     op = Sum(B)
     op.forward(make(backend, X, bf16, B, K))
     (gx,) = op.backward(make(backend, [1, 2, 3], bf16, K))
+
     assert gx.to_list() == [[1, 2, 3], [1, 2, 3]]
     assert gx.dtype is bf16
     assert repr(gx.shape) == "(B=2, K=3)"

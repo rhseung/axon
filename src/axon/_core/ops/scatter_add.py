@@ -18,8 +18,10 @@ class ScatterAdd[DT: DType, *S, *I, *O](Op[Tensor[DT, *S], Tensor[i64, *I], Tens
 
     def forward(self, x: Tensor[DT, *S], idx: Tensor[i64, *I], /) -> Tensor[DT, *O]:
         self.idx = idx
+
         before, after = x.shape[: self.axis], x.shape[self.axis + len(idx.shape) :]
         out = Spec.of(x, shape=Shape((*before, self.size, *after)))
+
         wide = f32 if x.dtype in (f16, bf16) else x.dtype  # 256 + 1 = 256 in bf16
         added = out.backend.scatter_add(
             out.backend.cast(x._data, wide), idx._data, axis=self.axis, shape=out.shape

@@ -15,6 +15,7 @@ class Sub[N: number, *S](Op[Tensor[N, *S], Tensor[N, *S], Tensor[N, *S]]):
         out = Spec.of(a, b, op="-")
         if out.dtype is bool_:
             raise TypeError("bool - bool: use != or .astype(i64)")
+
         x, y = out.cast(a, b)
         return out.wrap(out.xp.subtract(x, y))
 

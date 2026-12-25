@@ -13,6 +13,7 @@ B, K = Axis("B", 2), Axis("K", 3)
 def test_softmax(backend: Backend, dtype: type[DType], error: float) -> None:
     x = make(backend, [[1, 2, 3], [1, 1, 1]], dtype, B, K)
     e = np.exp([[1, 2, 3], [1, 1, 1]])
+
     for y in (x.softmax(K), x.softmax(-1)):  # ty: ignore[invalid-argument-type]
         assert y.dtype is backend.dtype_of(y._data) is dtype
         assert repr(y.shape) == "(B=2, K=3)"

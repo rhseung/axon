@@ -13,6 +13,7 @@ class AsType[A: DType, B: DType, *S](Op[Tensor[A, *S], Tensor[B, *S]]):
 
     def __init__(self, dtype: type[B]) -> None:
         require_dtype(dtype)
+
         self.dtype = dtype
 
     def forward(self, x: Tensor[A, *S], /) -> Tensor[B, *S]:

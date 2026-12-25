@@ -17,6 +17,7 @@ class Pow[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S], Tensor[F, *S]]):
     def forward(self, a: Tensor[F, *S], b: Tensor[F, *S], /) -> Tensor[F, *S]:
         out = Spec.of(a, b, op="**")
         require_float(out.dtype, "**")
+
         x, y = out.cast(a, b)
         self.a, self.b, self.y = a, b, out.wrap(out.xp.pow(x, y))
         return self.y

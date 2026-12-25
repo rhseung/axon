@@ -12,7 +12,9 @@ class Softmax[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S]]):
 
     def forward(self, x: Tensor[F, *S], /) -> Tensor[F, *S]:
         require_float(x.dtype, "softmax")
+
         if x.dtype in (f16, bf16):  # the sum may pass 65504
             return x.astype(f32).softmax(self.axis).astype(x.dtype)
+
         e = (x - x.max(self.axis, keep=True).detach()).exp()
         return e / e.sum(self.axis, keep=True)

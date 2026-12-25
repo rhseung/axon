@@ -28,6 +28,7 @@ def test_batch_axes_broadcast(backend: Backend) -> None:
     x = make(backend, np.arange(24).reshape(2, 3, 2, 2).tolist(), f32, A, B, M, K)
     w = make(backend, W, f32, K, N)
     k = make(backend, np.arange(18).reshape(3, 2, 3).tolist(), f32, B, K, N)
+
     for y, other in ((x @ w, w), (x @ k, k)):
         assert repr(y.shape) == "(A=2, B=3, M=2, N=3)"
         np.testing.assert_array_equal(y.to_numpy(), x.to_numpy() @ other.to_numpy())
@@ -46,12 +47,14 @@ def test_affine(backend: Backend) -> None:
         make(backend, [1, 1, 1], f32, 3),
     )
     y = Affine()(x, w, b)
+
     assert y.to_list() == [[2, 3, 4], [4, 5, 8]]
     assert repr(y.shape) == "(B=2, O=3)"
 
 
 def test_errors(backend: Backend) -> None:
     x = make(backend, X, f32, M, K)
+
     with pytest.raises(ShapeError, match=r"\(M=2, K=2\) @ \(M=2, K=2\): K=2 != M=2"):  # same size
         x @ x
     with pytest.raises(ShapeError, match="expected 2 or more axes"):

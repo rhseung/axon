@@ -23,14 +23,17 @@ class Split[DT: DType, *S, *O](Op[Tensor[DT, *S], tuple[Tensor[DT, *O], ...]]):
         if sum(self.sizes) != int(x.shape[self.at]) or any(n < 0 for n in self.sizes):
             total = " + ".join(map(str, self.sizes)) or 0
             raise ShapeError(f"cannot split {x.shape}: {total} != {x.shape[self.at]}")
+
         ys: list[Tensor[DT, *O]] = []
         start = 0
         for size in self.sizes:
             axes = [size if i == self.at else n for i, n in enumerate(x.shape)]
             out: Spec[DT, *O] = Spec.of(x, shape=Shape(axes))
+
             piece = slice(start, start + size)
             ys.append(out.wrap(out.cast(x)[(*[slice(None)] * self.at, piece)]))
             start += size
+
         return tuple(ys)
 
     def backward(self, g: tuple[Tensor[DT, *O], ...], /) -> tuple[Tensor[DT, *S]]:

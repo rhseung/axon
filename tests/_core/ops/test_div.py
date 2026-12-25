@@ -13,6 +13,7 @@ B, K = Axis("B", 2), Axis("K", 3)
 def test_divides_by_axis_name(backend: Backend) -> None:
     x = make(backend, [[2, 4, 6], [8, 10, 12]], f32, B, K)
     b = make(backend, [2, 4, 8], f32, K)
+
     assert (x / b).to_list() == [[1, 1, 0.75], [4, 2.5, 1.5]]
     assert repr((b / x).shape) == "(B=2, K=3)"
     assert (x / 2).to_list() == [[1, 2, 3], [4, 5, 6]]

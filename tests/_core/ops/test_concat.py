@@ -13,6 +13,7 @@ B, T, S = Axis("B", 2), Axis("T", 2), Axis("S", 1)
 def test_joins_along_one_axis(backend: Backend) -> None:
     a, b = make(backend, [[1, 2], [3, 4]], f16, B, T), make(backend, [[5], [6]], bf16, 2, S)
     y = a.concat(b, T)  # ty: ignore[invalid-argument-type]
+
     assert y.to_list() == [[1, 2, 5], [3, 4, 6]]
     assert y.dtype is backend.dtype_of(y._data) is f32
     assert repr(y.shape) == "(B=2, 3)"

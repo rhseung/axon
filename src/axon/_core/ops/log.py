@@ -13,8 +13,9 @@ class Log[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S]]):
 
     def forward(self, x: Tensor[F, *S], /) -> Tensor[F, *S]:
         require_float(x.dtype, "log")
-        out = Spec.of(x)
+
         self.x = x
+        out = Spec.of(x)
         return out.wrap(out.xp.log(out.cast(x)))
 
     def backward(self, g: Tensor[F, *S], /) -> tuple[Tensor[F, *S]]:

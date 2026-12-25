@@ -13,9 +13,11 @@ B, K = Axis("B", 2), Axis("K", 3)
 def test_multiplies_by_axis_name(backend: Backend) -> None:
     x = make(backend, [[1, 2, 3], [4, 5, 6]], f32, B, K)
     w = make(backend, [10, 0, -1], f32, K)
+
     for y in (x * w, w * x):
         assert y.to_list() == [[10, 0, -3], [40, 0, -6]]
         assert repr(y.shape) == "(B=2, K=3)"
+
     assert (x * 2).to_list() == (2 * x).to_list() == [[2, 4, 6], [8, 10, 12]]
 
 

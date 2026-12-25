@@ -18,6 +18,8 @@ class Reduction:
         """All axes if `axis` is None."""
         every = tuple(range(len(shape)))
         axes = every if axis is None else (shape.position(axis),)
+
         kept = Shape(1 if i in axes else shape[i] for i in every)
         left = Shape(shape[i] for i in every if i not in axes)
+
         return Reduction(axes, kept, kept if keep else left, prod(shape[i] for i in axes))

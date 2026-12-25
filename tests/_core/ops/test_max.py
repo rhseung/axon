@@ -15,6 +15,7 @@ X = [[1, 5, 3], [6, 4, 2]]
 def test_max(backend: Backend, dtype: type[DType]) -> None:
     x = make(backend, X, dtype, B, K)
     y = x.max(K)
+
     assert y.to_list() == [5, 6]
     assert y.dtype is backend.dtype_of(y._data) is dtype
     assert repr(y.shape) == "(B=2,)"

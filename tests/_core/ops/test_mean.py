@@ -15,6 +15,7 @@ B, K = Axis("B", 2), Axis("K", 4)
 def test_mean(backend: Backend, dtype: type[DType], expected: type[DType]) -> None:
     x = make(backend, [[1, 0, 0, 0], [1, 1, 1, 0]], dtype, B, K)
     y = x.mean(K)  # ty: ignore[no-matching-overload]
+
     assert y.to_list() == [0.25, 0.75]
     assert y.dtype is backend.dtype_of(y._data) is expected
     assert repr(y.shape) == "(B=2,)"

@@ -66,6 +66,7 @@ def fits(a: type[DType], b: type[DType]) -> builtins.bool:
     """Can b hold every value of a?"""
     if a is bool:
         return True
+
     group = floating if issubclass(a, floating) else integer
     return issubclass(b, group) and a.digits <= b.digits and a.exp <= b.exp
 
@@ -74,6 +75,7 @@ def promote(a: type[DType], b: type[DType], op: str = "and") -> type[DType]:
     for d in DTYPES:
         if fits(a, d) and fits(b, d):
             return d
+
     # only int with float gets here
     whole, to = (b, a) if issubclass(a, floating) else (a, b)
     raise TypeError(f"{a.name} {op} {b.name}: use .astype({to.name}) on {whole.name}")
@@ -85,6 +87,7 @@ def promote_scalar(a: type[DType], number: builtins.bool | int | float) -> type[
         return a
     if isinstance(number, int):
         return a if issubclass(a, integer) else i64
+
     return promote(a, f32)
 
 

@@ -86,12 +86,14 @@ class Tensor[DT: DType, *S]:
     def from_numpy[D: DType, *A](a: np.ndarray, dtype: type[D]) -> Tensor[D, *A]:
         """Copies. Axes get names when a Fn takes the tensor."""
         require_dtype(dtype)
+
         whole = np.issubdtype(a.dtype, np.integer) or a.dtype == np.bool_
         if not issubclass(dtype, floating) and not whole and a.size:  # np.array([]) is f64
             raise TypeError(
                 f"{a.dtype} to {dtype.name} loses values, "
                 f"use .astype({dtype.name}) on a float tensor"
             )
+
         return Tensor(load("numpy").from_numpy(a, dtype), dtype, Shape(a.shape))
 
     @staticmethod
@@ -104,16 +106,19 @@ class Tensor[DT: DType, *S]:
     def to_list(self) -> Values:
         if not self._shape:
             raise ValueError("to_list: 0-d tensor, use .item()")
+
         return self.to_numpy().tolist()
 
     def item(self) -> bool | int | float:
         if self._shape.size != 1:
             raise ValueError(f"item: {self._shape}, expected 1 element")
+
         return self.to_numpy().item()
 
     def __bool__(self) -> bool:
         if self._shape.size != 1:
             raise ValueError(f"bool: {self._shape}, expected 1 element")
+
         return bool(self.item())
 
     # <gen_prims: operators>
@@ -223,6 +228,7 @@ class Tensor[DT: DType, *S]:
         lifted = self._lift(other)
         if isinstance(lifted, NotImplementedType):
             raise TypeError(f"Tensor == {type(other).__name__}")
+
         return eq.op()(self, lifted)
 
     @overload
@@ -241,6 +247,7 @@ class Tensor[DT: DType, *S]:
         lifted = self._lift(other)
         if isinstance(lifted, NotImplementedType):
             return NotImplemented
+
         return ge.op()(self, lifted)
 
     @overload
@@ -259,6 +266,7 @@ class Tensor[DT: DType, *S]:
         lifted = self._lift(other)
         if isinstance(lifted, NotImplementedType):
             return NotImplemented
+
         return gt.op()(self, lifted)
 
     @overload
@@ -277,6 +285,7 @@ class Tensor[DT: DType, *S]:
         lifted = self._lift(other)
         if isinstance(lifted, NotImplementedType):
             return NotImplemented
+
         return le.op()(self, lifted)
 
     @overload
@@ -295,6 +304,7 @@ class Tensor[DT: DType, *S]:
         lifted = self._lift(other)
         if isinstance(lifted, NotImplementedType):
             return NotImplemented
+
         return lt.op()(self, lifted)
 
     @overload
@@ -356,6 +366,7 @@ class Tensor[DT: DType, *S]:
         lifted = self._lift(other)
         if isinstance(lifted, NotImplementedType):
             raise TypeError(f"Tensor != {type(other).__name__}")
+
         return ne.op()(self, lifted)
 
     def __neg__[N: number](self: Tensor[N, *S]) -> Tensor[N, *S]:
@@ -565,6 +576,7 @@ class Tensor[DT: DType, *S]:
         lifted = self._lift(other)
         if isinstance(lifted, NotImplementedType):
             raise TypeError(f"where: other {type(other).__name__}, expected Tensor or number")
+
         return where.op()(self, cond, lifted)
 
     # </gen_prims: methods>
@@ -576,9 +588,11 @@ class Tensor[DT: DType, *S]:
             return other
         if not isinstance(other, (bool, int, float)):
             return NotImplemented
+
         dtype = promote_scalar(self._dtype, other)
         if issubclass(dtype, integer) and not -(2**dtype.digits) <= other < 2**dtype.digits:
             raise OverflowError(f"{other} does not fit in {dtype.name}")
+
         data = backend_of(self._data).from_numpy(np.asarray(other), dtype)
         return Tensor(data, dtype, Shape())
 

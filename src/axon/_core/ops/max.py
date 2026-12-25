@@ -19,6 +19,7 @@ class Max[DT: DType, *S, *O](Op[Tensor[DT, *S], Tensor[DT, *O]]):
 
     def forward(self, x: Tensor[DT, *S], /) -> Tensor[DT, *O]:
         self.x, self.over = x, Reduction.of(x.shape, self.axis, keep=self.keep)
+
         out = Spec.of(x, shape=self.over.out)
         top = out.xp.max(out.cast(x), axis=self.over.axes, keepdims=True)
         self.y = out.wrap(out.xp.reshape(top, out.shape))

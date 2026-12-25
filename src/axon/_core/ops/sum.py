@@ -23,9 +23,11 @@ class Sum[DT: DType, *S, *O](Op[Tensor[DT, *S], Tensor[DT, *O]]):
     def forward(self, x: Tensor[DT, *S], /) -> Tensor[DT, *O]:
         self.shape = x.shape
         self.over = Reduction.of(x.shape, self.axis, keep=self.keep)
+
         out = Spec.of(x, shape=self.over.out)
         if x.dtype is bool_:
             out = out.to(cast("type[DT]", i64))
+
         axes = self.over.axes
         total = out.backend.sum(out.cast(x), axis=axes, dtype=out.dtype, keepdims=self.keep)
         return out.wrap(total)

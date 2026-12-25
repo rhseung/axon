@@ -18,16 +18,18 @@ class MatMul[F: floating, *B, M, K, N](
     b: Tensor[F, *B, K, N]
 
     def forward(self, a: Tensor[F, *B, M, K], b: Tensor[F, *B, K, N], /) -> Tensor[F, *B, M, N]:
-        self.a, self.b = a, b
         if len(a.shape) < 2 or len(b.shape) < 2:
             raise ShapeError(f"cannot multiply {a.shape} @ {b.shape}: expected 2 or more axes")
-        *_, m, k = a.shape
-        *_, j, n = b.shape
-        if k != j:
-            raise ShapeError(f"cannot multiply {a.shape} @ {b.shape}: {k} != {j}")
+        if a.shape[-1] != b.shape[-2]:
+            clash = f"{a.shape[-1]} != {b.shape[-2]}"
+            raise ShapeError(f"cannot multiply {a.shape} @ {b.shape}: {clash}")
+
+        self.a, self.b = a, b
         batch = broadcast(Shape(a.shape[:-2]), Shape(b.shape[:-2]), "@")
-        out: Spec[F, *B, M, N] = Spec.of(a, b, shape=Shape((*batch, m, n)), op="@")
+        shape = Shape((*batch, a.shape[-2], b.shape[-1]))
+        out: Spec[F, *B, M, N] = Spec.of(a, b, shape=shape, op="@")
         require_float(out.dtype, "@")
+
         x, y = out.cast(a, b)
         return out.wrap(out.xp.matmul(x, y))
 

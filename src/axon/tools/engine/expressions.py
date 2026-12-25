@@ -136,16 +136,19 @@ class Expressions(Names):
     def comprehension(self, node: ast.ListComp | ast.GeneratorExp) -> Value:
         before = self.env
         self.env = dict(before)
+
         for generator in node.generators:
             self.assign(generator.target, item_of(self.value(generator.iter)))
             for test in generator.ifs:
                 self.value(test)
+
         item = self.value(node.elt)
         self.env = before
         return Many(item)
 
     def subscript(self, node: ast.Subscript) -> Value:
         base, key = self.value(node.value), self.value(node.slice)
+
         match base:
             case Class():
                 given = key if isinstance(key, tuple) else (key,)
@@ -161,6 +164,7 @@ class Expressions(Names):
         args = [self.value(a) for a in node.args]
         kwargs = {k.arg or "**": self.value(k.value) for k in node.keywords}
         is_plain = "**" not in kwargs and not any(isinstance(a, ast.Starred) for a in node.args)
+
         if isinstance(node.func, ast.Attribute):
             base = self.value(node.func.value)
             if isinstance(base, Tensor):
@@ -170,10 +174,12 @@ class Expressions(Names):
             f = self.attribute(base, node.func.attr)
         else:
             f = self.value(node.func)
+
         if isinstance(f, Class):
             return Object(self.bind(f, ()) if f.axes is None else f)
         if isinstance(f, Object):
             f = self.attribute(f, "forward")
+
         out = self.invoke(node, f, args, kwargs) if is_plain and isinstance(f, Function) else None
         self.flow(node, [*args, *kwargs.values()], out)
         return out
@@ -181,17 +187,19 @@ class Expressions(Names):
     def method(
         self, node: ast.expr, x: AnyTensor, name: str, args: list[Value], kwargs: Env
     ) -> Value:
-        if (
-            name == "astype" and len(args) == 1 and is_dtype(args[0])
-        ):  # may be DT, which runs as f64
+        # may be DT, which runs as f64
+        if name == "astype" and len(args) == 1 and is_dtype(args[0]):
             return stand_in(cast("type[DType]", args[0]), x.shape)
+
         numbers = [type(a) for a in (*args, *kwargs.values()) if type(a) in (int, Count)]
         if name.startswith("_") or name in NEW_SIZES or Count in numbers:
             return None
+
         if name == "reshape":
             sizes = [a for a in args if isinstance(a, int)]
             is_known = len(sizes) == len(args) and all(a > 0 for a in sizes)
             return stand_in(x.dtype, Shape(sizes)) if is_known else None
+
         if numbers and name != "where" and has_star(x):  # x.sum(-1): which axis?
             return None
 
@@ -205,6 +213,7 @@ class Expressions(Names):
         """Run the real op on stand-ins."""
         if any(x is None for x in xs):
             return None
+
         tensors = [x for x in xs if isinstance(x, Tensor)]
         generic = next((x.dtype for x in tensors if is_dtype_var(x.dtype)), None)
         if generic:  # DT runs as f64
@@ -214,6 +223,7 @@ class Expressions(Names):
                 stand_in(f64, x.shape) if isinstance(x, Tensor) and x.dtype is generic else x
                 for x in xs
             )
+
         try:
             out = f(*xs)
         except ShapeError as e:
@@ -222,8 +232,10 @@ class Expressions(Names):
             return None
         except Exception:  # no such op yet, or wrong dtypes, which ty reports
             return None
+
         if not isinstance(out, Tensor):
             return None
+
         return stand_in(generic if generic and out.dtype is f64 else out.dtype, out.shape)
 
     def invoke(self, node: ast.AST, f: Function, args: list[Value], kwargs: Env) -> Value:
@@ -235,10 +247,12 @@ class Expressions(Names):
         given = {a.arg: x for a, x in zip(names, args, strict=False)} | kwargs
         title = str(f.me.cls) if f.me else f.node.name
         axes = Binding({})
+
         for name, x in given.items():
             hint = scope.tensor_hint(hints.get(name), params)
             if hint is None or not isinstance(x, Tensor):
                 continue
+
             try:
                 axes.match(hint, x, f"{title}: {name}")
             except ShapeError as e:
@@ -247,11 +261,13 @@ class Expressions(Names):
                 return None
             except TypeError:  # ty reports dtypes
                 return None
+
         scope.env |= _found(params, axes)
         for name, p in type_params(f.node).items():
             if scope.env[name] is None and isinstance(p, ast.TypeVar) and p.default_value:
                 default = scope.value(p.default_value)
                 scope.env[name] = default if is_dtype(default) else Var(name)
+
         return scope.hint(f.node.returns)
 
     # Drawings for hover
@@ -266,10 +282,12 @@ class Expressions(Names):
     ) -> None:
         sign = SIGNS.get(type(op))
         shapes = [x.shape for _, x in (left, right) if isinstance(x, Tensor)]
+
         if not sign or not shapes:
             return
         if out is None and any(isinstance(axis, Star) for shape in shapes for axis in shape):
             return
+
         if isinstance(op, ast.MatMult):
             drawing = _flow(shapes, out)
         else:
@@ -280,6 +298,7 @@ class Expressions(Names):
                 drawing = aligned(sign, a, b, out=out.shape)
             else:
                 drawing = _clash(sign, a, b)
+
         span = self.module.source.sign_span(left[0], right[0], sign)
         if drawing and span:
             self.report.operations.append(Operation(span, Span.of(node), drawing, out is None))
@@ -335,9 +354,11 @@ def item_of(value: Value) -> Value:
         return value.item
     if not isinstance(value, tuple) or not value:
         return None
+
     item = value[0]
     for other in value[1:]:
         item = join(item, other)
+
     return item
 
 
@@ -361,4 +382,5 @@ def _found(params: Params, axes: Binding) -> Env:
             out[name] = Var(name, found[0])
         else:
             out[name] = found[0]
+
     return out

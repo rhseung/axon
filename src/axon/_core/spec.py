@@ -41,8 +41,10 @@ class Spec[DT: DType, *S]:
         dtype = a.dtype
         if b is not None:
             dtype = cast("type[D]", promote(a.dtype, b.dtype, op))
+
         if shape is None:
             shape = a.shape if b is None else broadcast(a.shape, b.shape, op)
+
         return Spec(dtype, shape, backend_of(a._data), dtype)
 
     def to[D: DType](self, dtype: type[D]) -> Spec[D, *S]:

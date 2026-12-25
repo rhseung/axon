@@ -21,9 +21,11 @@ class Where[DT: DType, *S](
     ) -> Tensor[DT, *S]:
         if cond.dtype is not bool_:
             raise TypeError(f"where: cond {cond.dtype.name}, expected bool")
+
         self.cond = cond
         shape = broadcast(broadcast(x.shape, other.shape), cond.shape)
         out: Spec[DT, *S] = Spec.of(x, other, shape=shape, op="where")
+
         a, b = out.cast(x, other)
         return out.wrap(out.xp.where(cond._data, a, b))
 

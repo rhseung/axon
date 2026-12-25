@@ -18,9 +18,10 @@ class Concat[DT: DType, *A, *B, *O](Op[Tensor[DT, *A], Tensor[DT, *B], Tensor[DT
         self.axis = axis
 
     def forward(self, a: Tensor[DT, *A], b: Tensor[DT, *B], /) -> Tensor[DT, *O]:
-        self.at = a.shape.position(self.axis)
         if len(a.shape) != len(b.shape):
             raise ShapeError(f"cannot concat {a.shape}, {b.shape}: different number of axes")
+
+        self.at = a.shape.position(self.axis)
         axes: list[int] = []
         for i, (x, y) in enumerate(zip(a.shape, b.shape, strict=True)):
             if i == self.at:
@@ -30,6 +31,7 @@ class Concat[DT: DType, *A, *B, *O](Op[Tensor[DT, *A], Tensor[DT, *B], Tensor[DT
                 axes.append(x if isinstance(x, Axis) else y)
             else:
                 raise ShapeError(f"cannot concat {a.shape}, {b.shape}, axis {i}: {x} != {y}")
+
         out = Spec.of(a, b, shape=Shape(axes), op="concat")
         return out.wrap(out.xp.concat(list(out.cast(a, b)), axis=self.at))
 

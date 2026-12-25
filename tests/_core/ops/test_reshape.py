@@ -13,6 +13,7 @@ B, K, N = Axis("B", 2), Axis("K", 6), Axis("N", 3)
 def test_reshapes(backend: Backend) -> None:
     x = make(backend, [[1, 2, 3, 4, 5, 6]], i32, 1, K)
     y = x.reshape(B, N)
+
     assert y.to_list() == [[1, 2, 3], [4, 5, 6]]
     assert repr(y.shape) == "(B=2, N=3)"
     assert y.dtype is i32
