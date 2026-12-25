@@ -5,42 +5,32 @@ bool -> f16, bf16 -> f32 -> f64
 """
 
 import builtins
-from enum import IntEnum
 from typing import ClassVar
-
-
-class Kind(IntEnum):  # BOOL < INT < FLOAT
-    BOOL = 0
-    INT = 1
-    FLOAT = 2
 
 
 class DType:
     """Used as a class, never instantiated: `Tensor[f32, B]`, `x.astype(f32)`."""
 
     name: ClassVar[str]
-    kind: ClassVar[Kind]
     digits: ClassVar[int]  # significant bits, without the sign
     exp: ClassVar[int]  # exponent bits
 
-    def __init_subclass__(cls, *, kind: Kind | None = None, digits: int = 0, exp: int = 0) -> None:
+    def __init_subclass__(cls, *, digits: int = 0, exp: int = 0) -> None:
         cls.name = cls.__name__
         cls.digits, cls.exp = digits, exp
-        if kind is not None:  # else from the parent
-            cls.kind = kind
 
 
-# only bounds, for ty: `def exp[F: floating](self: Tensor[F, *S])`
+# groups: `def exp[F: floating](self: Tensor[F, *S])`, `issubclass(f32, floating)`
 class number(DType): ...
 
 
-class integer(number, kind=Kind.INT): ...
+class integer(number): ...
 
 
-class floating(number, kind=Kind.FLOAT): ...
+class floating(number): ...
 
 
-class bool(DType, kind=Kind.BOOL, digits=1): ...
+class bool(DType, digits=1): ...
 
 
 class i32(integer, digits=31): ...
@@ -76,7 +66,8 @@ def fits(a: type[DType], b: type[DType]) -> builtins.bool:
     """Can b hold every value of a?"""
     if a is bool:
         return True
-    return a.kind == b.kind and a.digits <= b.digits and a.exp <= b.exp
+    group = floating if issubclass(a, floating) else integer
+    return issubclass(b, group) and a.digits <= b.digits and a.exp <= b.exp
 
 
 def promote(a: type[DType], b: type[DType], op: str = "and") -> type[DType]:
@@ -84,19 +75,19 @@ def promote(a: type[DType], b: type[DType], op: str = "and") -> type[DType]:
         if fits(a, d) and fits(b, d):
             return d
     # only int with float gets here
-    whole, to = (b, a) if a.kind is Kind.FLOAT else (a, b)
+    whole, to = (b, a) if issubclass(a, floating) else (a, b)
     raise TypeError(f"{a.name} {op} {b.name}: use .astype({to.name}) on {whole.name}")
 
 
 def promote_scalar(a: type[DType], number: builtins.bool | int | float) -> type[DType]:
     """f16 + 1.0 -> f16, bool + 1 -> i64, bool + 1.0 -> f32, i64 + 1.5 -> error"""
-    # bool first, it is a subclass of int
-    b = bool if isinstance(number, builtins.bool) else i64 if isinstance(number, int) else f32
-    if b.kind <= a.kind:
+    if issubclass(a, floating) or isinstance(number, builtins.bool):
         return a
-    return promote(a, b)
+    if isinstance(number, int):
+        return a if issubclass(a, integer) else i64
+    return promote(a, f32)
 
 
 def require_float(dtype: type[DType], op: str) -> None:
-    if dtype.kind is not Kind.FLOAT:
+    if not issubclass(dtype, floating):
         raise TypeError(f"{op} of {dtype.name}: use .astype(f32)")

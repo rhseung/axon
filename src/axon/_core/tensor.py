@@ -9,7 +9,6 @@ import numpy as np
 from axon._core.backend import Array, backend_of, load
 from axon._core.dtype import (
     DType,
-    Kind,
     f32,
     floating,
     i32,
@@ -88,7 +87,7 @@ class Tensor[DT: DType, *S]:
         """Copies. Axes get names when a Fn takes the tensor."""
         require_dtype(dtype)
         whole = np.issubdtype(a.dtype, np.integer) or a.dtype == np.bool_
-        if dtype.kind is not Kind.FLOAT and not whole and a.size:  # np.array([]) is f64
+        if not issubclass(dtype, floating) and not whole and a.size:  # np.array([]) is f64
             raise TypeError(
                 f"{a.dtype} to {dtype.name} loses values, "
                 f"use .astype({dtype.name}) on a float tensor"
@@ -578,7 +577,7 @@ class Tensor[DT: DType, *S]:
         if not isinstance(other, (bool, int, float)):
             return NotImplemented
         dtype = promote_scalar(self._dtype, other)
-        if dtype.kind is Kind.INT and not -(2**dtype.digits) <= other < 2**dtype.digits:
+        if issubclass(dtype, integer) and not -(2**dtype.digits) <= other < 2**dtype.digits:
             raise OverflowError(f"{other} does not fit in {dtype.name}")
         data = backend_of(self._data).from_numpy(np.asarray(other), dtype)
         return Tensor(data, dtype, Shape())

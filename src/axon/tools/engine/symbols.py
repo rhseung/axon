@@ -9,7 +9,7 @@ from types import new_class
 
 import numpy as np
 
-from axon._core.dtype import DTYPES, DType, Kind, f64
+from axon._core.dtype import DTYPES, DType, f64, floating
 from axon._core.shape import Axis, Shape
 from axon._core.tensor import Tensor
 
@@ -53,11 +53,11 @@ class Count(int):
 @cache
 def dtype_var(name: str) -> type[DType]:
     """`DT` in `forward[DT: DType]`."""
-    keywords = {"kind": Kind.FLOAT, "digits": f64.digits, "exp": f64.exp}
+    keywords = {"digits": f64.digits, "exp": f64.exp}
     return new_class(name, (_DTypeVar,), keywords)
 
 
-class _DTypeVar(DType, kind=Kind.FLOAT, digits=f64.digits, exp=f64.exp): ...
+class _DTypeVar(floating, digits=f64.digits, exp=f64.exp): ...
 
 
 def is_dtype_var(dtype: type[DType]) -> bool:

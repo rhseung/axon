@@ -8,7 +8,7 @@ from typing import cast
 import numpy as np
 
 from axon._core.backend import backend_of
-from axon._core.dtype import Kind, bf16, f16, f32, floating, i64, require_float
+from axon._core.dtype import bf16, f16, f32, floating, i64, integer, require_float
 from axon._core.dtype import bool as bool_
 from axon._core.op import Op
 from axon._core.shape import Shape, ShapeError
@@ -22,7 +22,7 @@ class CrossEntropy[F: floating, B, K](Op[Tensor[F, B, K], Tensor[i64, B], Tensor
 
     def forward(self, z: Tensor[F, B, K], t: Tensor[i64, B], /) -> Tensor[F]:
         require_float(z.dtype, "cross_entropy")
-        if t.dtype.kind is not Kind.INT:
+        if not issubclass(t.dtype, integer):
             raise TypeError(f"cross_entropy: labels {t.dtype.name}, expected i32 or i64")
         if len(z.shape) != 2 or z.shape[:1] != t.shape:
             raise ShapeError(f"cross_entropy: {z.shape}, {t.shape}, expected (B, K), (B,)")

@@ -5,7 +5,7 @@ import numpy as np
 
 from axon import DType, Shape, Tensor, f64
 from axon._core.backend import Backend
-from axon._core.dtype import Kind
+from axon._core.dtype import floating
 from axon._core.tensor import Values
 
 type AnyTensor = Tensor[DType, *tuple[object, ...]]
@@ -44,7 +44,7 @@ def check_backward(op: Callable[[], object], *tensors: object) -> None:
     assert len(grads) == len(xs)
 
     for i, (x, grad) in enumerate(zip(xs, grads, strict=True)):
-        if x.dtype.kind is not Kind.FLOAT:
+        if not issubclass(x.dtype, floating):
             continue
         assert grad is not None
         assert x.dtype is f64
