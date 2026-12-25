@@ -6,7 +6,7 @@ import pickle
 import numpy as np
 import pytest
 
-from axon import Shape
+from axon import Shape, i64
 from axon._core.backend import Backend
 from axon._core.shape import Axis, ShapeError, broadcast
 
@@ -102,7 +102,7 @@ def test_same_name_with_another_size() -> None:
 
 
 def test_backend_accepts_named_shape(backend: Backend) -> None:
-    x = backend.from_numpy(np.arange(6), "i64")
+    x = backend.from_numpy(np.arange(6), i64)
     y = backend.xp.reshape(x, Shape((Axis("R", 2), Axis("C", 3))))
     assert y.shape == (2, 3)
 

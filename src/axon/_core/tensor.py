@@ -69,7 +69,7 @@ class Tensor[DT: DType, *S]:
                 f"{a.dtype} 배열로는 {dtype.name} 텐서를 만들 수 없어요. "
                 f"소수점을 버리려면 실수로 만든 뒤 .astype({dtype.name}) 를 쓰세요"
             )
-        return Tensor(load("numpy").from_numpy(a, dtype.name), dtype, Shape(a.shape))
+        return Tensor(load("numpy").from_numpy(a, dtype), dtype, Shape(a.shape))
 
     @staticmethod
     def from_list[D: DType, *A](values: Values, dtype: type[D]) -> Tensor[D, *A]:
@@ -123,7 +123,7 @@ class Tensor[DT: DType, *S]:
         dtype = promote_scalar(self._dtype, other)
         if dtype.kind == "int" and not -(2**dtype.digits) <= other < 2**dtype.digits:
             raise OverflowError(f"{other} does not fit in {dtype.name}")
-        data = backend_of(self._data).from_numpy(np.asarray(other), dtype.name)
+        data = backend_of(self._data).from_numpy(np.asarray(other), dtype)
         return Tensor(data, dtype, Shape())
 
     def __repr__(self) -> str:

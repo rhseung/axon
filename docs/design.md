@@ -637,7 +637,7 @@ uv run pytest               # 백엔드 매개변수 테스트, gradcheck, hypot
 - **CI.** `uv sync --locked` → `ruff format --check` → `ruff check` → `ax check`(안에서 `ty check`) → `pytest`, 그리고 `gen_prims.py --check` 로 생성 코드가 최신인지 봐요.
 - **ax 출력.** ruff 형식(`file:line:col: SHP003 메시지`)이고, 줄 단위로 `# ax: ignore[SHP003]` 로 꺼요. 설정은 pyproject 의 `[tool.ax.check]`.
 - **백엔드.** 계산은 Array API 표준(`backend.xp`) 한 벌로 하고, 백엔드 파일에는 표준 밖 차이(dtype 대응, 난수, `out=` 제자리 쓰기, Metal f64 오류)만 둬요. NumPy 가 기준이고 MLX(Metal), CuPy(CUDA) 순서로 붙여요.
-  - dtype 은 이름 문자열(`"f32"`)로만 주고받아요. 결과 dtype 은 `dtype.py` 가 정하고, `backend.cast(x, dtype)` 가 그 dtype 의 배열로 맞춰요 (argmax 는 NumPy i64, MLX uint32).
+  - 결과 dtype 은 `dtype.py` 가 정하고, `backend.cast(x, dtype)` 가 그 dtype 의 배열로 맞춰요 (argmax 는 NumPy i64, MLX uint32).
   - 백엔드 이름 타입 `BackendName` 은 바탕 클래스가 아니라 `_load.py` 에 있어요. 바탕 클래스는 자기 하위 클래스를 몰라야 해서예요.
   - MLX 의 지연 계산은 `backend.compute(*arrays)` 로 끝내요 (NumPy 는 아무 일도 안 해요).
   - 합은 `xp.sum` 대신 `backend.sum` 이에요. bf16 은 256 + 1 = 256 이라 NumPy 에서 1 을 1000번 더하면 256 이 나와요. 16비트 실수는 f32 로 더하고 마지막에 반올림해요.

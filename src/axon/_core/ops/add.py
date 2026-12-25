@@ -20,8 +20,8 @@ class Add[DT: DType, *S](Op[Tensor[DT, *S], Tensor[DT, *S], Tensor[DT, *S]]):
     def forward(self, a: Tensor[DT, *S], b: Tensor[DT, *S], /) -> Tensor[DT, *S]:
         dtype, shape = promote(a.dtype, b.dtype), broadcast(a.shape, b.shape)
         backend = backend_of(a._data)
-        x, y = backend.cast(a._data, dtype.name), backend.cast(b._data, dtype.name)
-        total = backend.cast(backend.xp.add(x, y), dtype.name)
+        x, y = backend.cast(a._data, dtype), backend.cast(b._data, dtype)
+        total = backend.cast(backend.xp.add(x, y), dtype)
         return cast("Tensor[DT, *S]", Tensor(total, dtype, shape))
 
     def backward(self, g: Tensor[DT, *S], /) -> tuple[Tensor[DT, *S], Tensor[DT, *S]]:

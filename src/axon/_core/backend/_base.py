@@ -2,14 +2,13 @@
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from typing import ClassVar, Literal
+from typing import ClassVar
 
 import numpy as np
 
 from axon._core.backend._array import Array
 from axon._core.backend._namespace import Axes, Namespace
-
-type DTypeName = Literal["bool_", "i32", "i64", "f16", "bf16", "f32", "f64"]
+from axon._core.dtype import DType, bf16, f16, f32
 
 
 class Backend[A: Array = Array, D = object](ABC):
@@ -23,20 +22,20 @@ class Backend[A: Array = Array, D = object](ABC):
 
     name: ClassVar[str]
     xp: Namespace[A, D]  # numpy, mlx.core
-    dtypes: Mapping[DTypeName, D]  # 우리 이름 → 라이브러리의 dtype 객체
+    dtypes: Mapping[type[DType], D]  # f32 -> np.dtype(np.float32)
 
-    def dtype(self, name: DTypeName) -> D:
-        """우리 이름을 라이브러리의 dtype 객체로 바꿔요."""
-        return self.dtypes[name]
+    def dtype(self, dtype: type[DType]) -> D:
+        """f32 -> np.dtype(np.float32)"""
+        return self.dtypes[dtype]
 
-    def dtype_name(self, x: A) -> DTypeName:
-        """배열의 dtype 을 우리 이름으로 돌려줘요."""
-        for name, dtype in self.dtypes.items():
-            if x.dtype == dtype:
-                return name
+    def dtype_of(self, x: A) -> type[DType]:
+        """np.dtype(np.float32) -> f32"""
+        for dtype, native in self.dtypes.items():
+            if x.dtype == native:
+                return dtype
         raise TypeError(f"axon 에 없는 dtype 이에요: {x.dtype}")
 
-    def cast(self, x: A, dtype: DTypeName) -> A:
+    def cast(self, x: A, dtype: type[DType]) -> A:
         """계산 결과를 우리가 정한 dtype 의 배열로 맞춰요.
 
         같은 표준 함수도 결과 dtype 이 달라요 (argmax 는 NumPy i64, MLX uint32).
@@ -51,7 +50,7 @@ class Backend[A: Array = Array, D = object](ABC):
         x: A,
         *,
         axis: Axes,
-        dtype: DTypeName,
+        dtype: type[DType],
         keepdims: bool = False,
     ) -> A:
         """axis 를 따라 더해요. 더하기 전에 넉넉한 dtype 으로 올려요.
@@ -60,12 +59,12 @@ class Backend[A: Array = Array, D = object](ABC):
           그래서 16비트 실수는 f32 로 더하고 마지막에 한 번만 반올림해요.
         - 정수는 결과 dtype 으로 먼저 올려야 더하는 도중에 넘치지 않아요.
         """
-        wide: DTypeName = "f32" if dtype in ("f16", "bf16") else dtype
+        wide = f32 if dtype in (f16, bf16) else dtype
         total = self.xp.sum(self.cast(x, wide), axis=axis, keepdims=True)
         return self.cast(total if keepdims else self.xp.squeeze(total, axis=axis), dtype)
 
     @abstractmethod
-    def from_numpy(self, a: np.ndarray, dtype: DTypeName) -> A:
+    def from_numpy(self, a: np.ndarray, dtype: type[DType]) -> A:
         """NumPy 배열을 복사해 와요. 원본을 나중에 고쳐도 텐서는 그대로예요."""
 
     @abstractmethod

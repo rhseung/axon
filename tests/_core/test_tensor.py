@@ -12,7 +12,7 @@ from axon._core.shape import Axis
 def wrap[D: DType, *S](
     backend: Backend, a: np.ndarray, dtype: type[D], shape: Shape
 ) -> Tensor[D, *S]:
-    return Tensor(backend.from_numpy(a, dtype.name), dtype, shape)
+    return Tensor(backend.from_numpy(a, dtype), dtype, shape)
 
 
 def test_from_numpy_has_unnamed_axes() -> None:

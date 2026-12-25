@@ -16,7 +16,7 @@ B, T, K = Axis("B", 2), Axis("T", 2), Axis("K", 3)
 def make[D: DType, *S](
     backend: Backend, values: Values | float, dtype: type[D], *shape: int
 ) -> Tensor[D, *S]:
-    return Tensor(backend.from_numpy(np.array(values), dtype.name), dtype, Shape(shape))
+    return Tensor(backend.from_numpy(np.array(values), dtype), dtype, Shape(shape))
 
 
 def test_adds_by_axis_name(backend: Backend) -> None:
@@ -65,9 +65,7 @@ def test_dtype(backend: Backend, a: type[DType], b: type[DType], expected: type[
         make(backend, [1, 0], b, B) + make(backend, [1, 1], a, B),
     ):
         assert y.dtype is expected
-        assert (
-            backend.dtype_name(y._data) == expected.name
-        )  # 표시만 바뀌고 값은 옛 dtype 이면 안 돼요
+        assert backend.dtype_of(y._data) is expected  # 표시만 바뀌고 값은 옛 dtype 이면 안 돼요
         assert y.to_list() == ([True, True] if expected is bool_ else [2, 1])
 
 
