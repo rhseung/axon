@@ -68,8 +68,8 @@ class Tensor[DT: DType, *S]:
         # 빈 리스트는 NumPy 가 f64 로 만들지만 버릴 소수점이 없어요
         if dtype.kind is not Kind.FLOAT and not whole and a.size:
             raise TypeError(
-                f"{a.dtype} 배열로는 {dtype.name} 텐서를 만들 수 없어요. "
-                f"소수점을 버리려면 실수로 만든 뒤 .astype({dtype.name}) 를 쓰세요"
+                f"{a.dtype} to {dtype.name} loses values, "
+                f"use .astype({dtype.name}) on a float tensor"
             )
         return Tensor(load("numpy").from_numpy(a, dtype), dtype, Shape(a.shape))
 
@@ -82,17 +82,17 @@ class Tensor[DT: DType, *S]:
 
     def to_list(self) -> Values:
         if not self._shape:
-            raise ValueError("0차원 텐서는 리스트가 될 수 없어요. 값은 .item() 으로 꺼내세요")
+            raise ValueError("to_list: 0-d tensor, use .item()")
         return self.to_numpy().tolist()
 
     def item(self) -> bool | int | float:
         if self._shape.size != 1:
-            raise ValueError(f"원소가 하나일 때만 값을 꺼낼 수 있어요: {self._title()}")
+            raise ValueError(f"item: {self._shape}, expected 1 element")
         return self.to_numpy().item()
 
     def __bool__(self) -> bool:
         if self._shape.size != 1:
-            raise ValueError(f"원소가 하나일 때만 참·거짓을 알 수 있어요: {self._title()}")
+            raise ValueError(f"bool: {self._shape}, expected 1 element")
         return bool(self.item())
 
     # <gen_prims: operators>

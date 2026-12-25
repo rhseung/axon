@@ -77,8 +77,7 @@ def test_broadcast(tmp_path: Path) -> None:
     )
     assert labels["y"] == "Tensor[f32, B, T, C]"
     assert "z" not in labels
-    assert len(problems) == 1
-    assert "(B, T, C)" in problems[0]
+    assert problems == ["cannot broadcast (B, T, C) + (B, C) as (1, B, C), axis 1: T != B"]
 
 
 def test_missing_axis(tmp_path: Path) -> None:
@@ -102,7 +101,7 @@ def test_call_uses_the_callers_names(tmp_path: Path) -> None:
     assert labels["w"] == "Tensor[f32, F, C]"
     assert labels["v"] == "Tensor[f32, B, T, O]"
     assert len(problems) == 1
-    assert "Linear[F, C] 입력 x" in problems[0]
+    assert problems == ["Linear[F, C]: x (B, T, C), expected (*S, F)"]
 
 
 def test_return_and_hints(tmp_path: Path) -> None:
@@ -122,9 +121,9 @@ def test_return_and_hints(tmp_path: Path) -> None:
         """,
     )
     assert problems == [
-        "Tensor[f32, B] does not match the hint Tensor[f32, K]",
-        "Tensor[f32, K] does not match the hint Tensor[f32, B]",
-        "Tensor[f32, B] does not match the hint Tensor[f32, K]",
+        "y (B,), expected (K,)",
+        "return (K,), expected (B,)",
+        "return[1] (B,), expected (K,)",
     ]
 
 

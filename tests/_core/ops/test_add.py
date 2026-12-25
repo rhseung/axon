@@ -44,7 +44,7 @@ def test_inside_fn(backend: Backend) -> None:
 
 
 def test_same_size_with_another_name(backend: Backend) -> None:
-    with pytest.raises(ShapeError, match="B=2 / T=2"):
+    with pytest.raises(ShapeError, match=r"\(B=2,\) \+ \(T=2,\), axis 0: B=2 != T=2"):
         make(backend, [1, 2], f32, B) + make(backend, [1, 2], f32, T)
 
 

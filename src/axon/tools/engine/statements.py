@@ -34,7 +34,7 @@ class Statements(Expressions):
                 hint = self.hint(stmt.annotation)
                 value = self.value(stmt.value) if stmt.value else None
                 if stmt.value:
-                    self.check(stmt.value, value, hint)
+                    self.check(stmt.value, value, hint, ast.unparse(stmt.target))
                 self.assign(stmt.target, value if hint is None else hint, hinted=True)
             case ast.AugAssign():
                 self.value(stmt.value)
@@ -45,7 +45,9 @@ class Statements(Expressions):
                 self.value(stmt.test)
             case ast.Return():
                 if stmt.value:
-                    self.check(stmt.value, self.value(stmt.value), self.hint(self.returns))
+                    self.check(
+                        stmt.value, self.value(stmt.value), self.hint(self.returns), "return"
+                    )
                 return False
             case ast.Raise():
                 return False
@@ -169,13 +171,13 @@ class Statements(Expressions):
             return {}  # looked up in the whole file instead
         return {name: None if isinstance(v, Tensor) else v for name, v in self.env.items()}
 
-    def check(self, node: ast.expr, value: Value, hint: Value) -> None:
+    def check(self, node: ast.expr, value: Value, hint: Value, where: str) -> None:
         if isinstance(value, tuple) and isinstance(hint, tuple) and len(value) == len(hint):
             nodes = node.elts if isinstance(node, ast.Tuple) else [node] * len(value)
-            for n, v, h in zip(nodes, value, hint, strict=True):
-                self.check(n, v, h)
+            for i, (n, v, h) in enumerate(zip(nodes, value, hint, strict=True)):
+                self.check(n, v, h, f"{where}[{i}]")
         if isinstance(value, Tensor) and isinstance(hint, Tensor) and _differ(value, hint):
-            self.problem(node, f"{show(value)} does not match the hint {show(hint)}")
+            self.problem(node, f"{where} {value.shape}, expected {hint.shape}")
 
 
 def _differ(a: AnyTensor, b: AnyTensor) -> bool:

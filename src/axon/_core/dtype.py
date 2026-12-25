@@ -80,16 +80,14 @@ def fits(a: type[DType], b: type[DType]) -> bool:
     return a.kind == b.kind and a.digits <= b.digits and a.exp <= b.exp
 
 
-def promote(a: type[DType], b: type[DType]) -> type[DType]:
+def promote(a: type[DType], b: type[DType], op: str = "and") -> type[DType]:
     """두 텐서를 섞은 결과 dtype: 둘 다 담을 수 있는 것 중 가장 작은 것."""
     for d in DTYPES:
         if fits(a, d) and fits(b, d):
             return d
     # 만나는 곳이 없는 건 정수와 실수뿐이에요
-    to = a if a.kind is Kind.FLOAT else b
-    raise TypeError(
-        f"{a.name} 와 {b.name} 는 섞을 수 없어요. 정수 텐서를 먼저 바꿔 주세요: .astype({to.name})"
-    )
+    whole, to = (b, a) if a.kind is Kind.FLOAT else (a, b)
+    raise TypeError(f"{a.name} {op} {b.name}: use .astype({to.name}) on {whole.name}")
 
 
 def promote_scalar(a: type[DType], number: bool | int | float) -> type[DType]:

@@ -5,11 +5,11 @@ import operator
 from collections.abc import Callable
 from typing import TypeVar
 
+from axon._core.aligned import aligned
 from axon._core.binding import Binding
 from axon._core.dtype import f64
-from axon._core.shape import Shape, ShapeError
+from axon._core.shape import Shape, ShapeError, broadcast
 from axon._core.tensor import Tensor
-from axon.tools.engine.aligned import aligned
 from axon.tools.engine.names import Names, Params, is_dtype, positional
 from axon.tools.engine.report import Operation
 from axon.tools.engine.source import Span, type_params
@@ -228,7 +228,7 @@ class Expressions(Names):
             if hint is None or not isinstance(x, Tensor):
                 continue
             try:
-                axes.match(hint, x, f"{title} 입력 {name}")
+                axes.match(hint, x, f"{title}: {name}")
             except ShapeError as e:
                 if not has_star(x):
                     self.problem(node, str(e))
@@ -264,7 +264,10 @@ class Expressions(Names):
             a, b = (x.shape if isinstance(x, Tensor) else ast.unparse(n) for n, x in (left, right))
             if out is None and None in (left[1], right[1]):
                 return
-            drawing = aligned(sign, a, b, out.shape if isinstance(out, Tensor) else None)
+            if isinstance(out, Tensor):
+                drawing = aligned(sign, a, b, out=out.shape)
+            else:
+                drawing = _clash(sign, a, b)
         span = self.module.source.sign_span(left[0], right[0], sign)
         if drawing and span:
             self.report.operations.append(Operation(span, Span.of(node), drawing, out is None))
@@ -274,6 +277,17 @@ class Expressions(Names):
         drawing = _flow([x.shape for x in inputs if isinstance(x, Tensor)], out)
         if span and drawing:
             self.report.operations.append(Operation(span, Span.of(node), drawing))
+
+
+def _clash(sign: str, a: Shape | str, b: Shape | str) -> str | None:
+    """The drawing in the error of `a + b`. None if it failed for another reason."""
+    if isinstance(a, str) or isinstance(b, str):
+        return None
+    try:
+        broadcast(a, b, sign)
+    except ShapeError as e:
+        return e.__notes__[0]
+    return None
 
 
 def attr_span(node: ast.Attribute) -> Span:

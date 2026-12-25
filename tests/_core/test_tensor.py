@@ -64,9 +64,9 @@ def test_only_one_element_becomes_a_value() -> None:
     assert Tensor.from_list([[2.5]], f32).item() == 2.5
     assert not Tensor.from_list([0], i64)
     x = Tensor.from_list([1, 2], i64)
-    with pytest.raises(ValueError, match=r"Tensor\[i64, 2\]"):
+    with pytest.raises(ValueError, match=r"\(2,\), expected 1 element"):
         x.item()
-    with pytest.raises(ValueError, match=r"Tensor\[i64, 2\]"):
+    with pytest.raises(ValueError, match=r"\(2,\), expected 1 element"):
         bool(x)
     with pytest.raises(ValueError, match="item"):
         Tensor.from_numpy(np.array(1), i64).to_list()

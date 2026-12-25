@@ -19,6 +19,8 @@ from itertools import zip_longest
 from math import prod
 from typing import Self, SupportsIndex, overload
 
+from axon._core.aligned import aligned
+
 
 class ShapeError(ValueError): ...
 
@@ -66,19 +68,16 @@ class Shape(tuple[int, ...]):
         """축이 몇 번째인지 0 이상의 번호로 돌려줘요. Axis 는 이름으로, int 는 위치로 찾아요."""
         if not isinstance(axis, Axis):
             if not -len(self) <= axis < len(self):
-                raise ShapeError(f"{self} 에는 {axis} 번째 축이 없어요")
+                raise ShapeError(f"index {axis} out of range: {self}")
             return axis % len(self)
         # tuple.index 는 == 로 찾아서 크기만 같은 이름 없는 축도 골라요
         found = [i for i, a in enumerate(self) if isinstance(a, Axis) and a.name == axis.name]
         if not found:
-            raise ShapeError(f"{self} 에는 {axis.name} 축이 없어요")
+            raise ShapeError(f"{axis.name} not in {self}")
         if len(found) > 1:
-            raise ShapeError(
-                f"{self} 에 {axis.name} 축이 {len(found)}번 있어요. "
-                "S = T 처럼 이름을 나누거나 위치로 골라 주세요 (예: -1)"
-            )
+            raise ShapeError(f"{axis.name} is ambiguous in {self}, use an index")
         if self[found[0]] != axis:
-            raise ShapeError(f"{axis.name} 축의 크기가 달라요: {self} / {axis}")
+            raise ShapeError(f"{axis} not in {self}")
         return found[0]
 
     @overload
@@ -92,7 +91,7 @@ class Shape(tuple[int, ...]):
         return super().__getitem__(self.position(key) if isinstance(key, Axis) else key)
 
 
-def broadcast(a: Shape, b: Shape) -> Shape:
+def broadcast(a: Shape, b: Shape, op: str = "and") -> Shape:
     """원소별 연산의 결과 shape. 오른쪽 끝부터 한 쌍씩 맞춰요.
 
     - 빈 자리와 이름 없는 1 은 상대 축을 따라 늘어나요. 이름 있는 축은 1 이어도 안 늘어나요.
@@ -101,7 +100,7 @@ def broadcast(a: Shape, b: Shape) -> Shape:
     """
     axes: list[int] = []
     # 빈 자리도 늘어나는 축이라 이름 없는 1 로 채워요. 남은 규칙은 한 쌍에 대한 것뿐이에요
-    for x, y in zip_longest(reversed(a), reversed(b), fillvalue=1):
+    for i, (x, y) in enumerate(zip_longest(reversed(a), reversed(b), fillvalue=1)):
         if _expands(x):
             axes.append(y)
         elif _expands(y):
@@ -109,8 +108,24 @@ def broadcast(a: Shape, b: Shape) -> Shape:
         elif x == y:  # 한쪽만 이름이 있어도 같다고 나와서, 이름 있는 쪽을 골라요
             axes.append(x if isinstance(x, Axis) else y)
         else:
-            raise ShapeError(f"{a} 와 {b} 를 맞출 수 없어요: {x} / {y}")
+            raise _cannot_broadcast(a, b, op, max(len(a), len(b)) - 1 - i)
     return Shape(reversed(axes))
+
+
+def _cannot_broadcast(a: Shape, b: Shape, op: str, axis: int) -> ShapeError:
+    """One line for editors. The note under it shows only in a traceback.
+
+    cannot broadcast (B, T, C) + (B, C) as (1, B, C), axis 1: T != B
+      B, T, C
+    + 1, B, C
+         ^ T != B
+    """
+    ndim = max(len(a), len(b))
+    x, y = (Shape((1,) * (ndim - len(s)) + s) for s in (a, b))
+    left, right = (f"{s}" if s == full else f"{s} as {full}" for s, full in ((a, x), (b, y)))
+    error = ShapeError(f"cannot broadcast {left} {op} {right}, axis {axis}: {x[axis]} != {y[axis]}")
+    error.add_note(aligned(op, x, y, axis=axis))
+    return error
 
 
 def _expands(axis: int) -> bool:

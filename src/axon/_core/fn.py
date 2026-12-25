@@ -38,7 +38,7 @@ class Fn:
         sizes = sizes if isinstance(sizes, tuple) else (sizes,)
         params = [p for p in cls.__type_params__ if isinstance(p, TypeVar)]
         if len(sizes) > len(params):
-            raise ShapeError(f"{cls.__name__} 의 축은 {len(params)}개인데 {len(sizes)}개를 줬어요")
+            raise ShapeError(f"{_title(cls)}: {len(sizes)} sizes, expected {len(params)}")
         slots: list[Slot] = []
         for size in sizes:
             if isinstance(size, (TypeVar, TypeVarTuple)):
@@ -46,11 +46,11 @@ class Fn:
             if not isinstance(size, int) and not (
                 isinstance(size, type) and issubclass(size, DType)
             ):
-                raise TypeError(f"{cls.__name__}[...] 에는 정수 크기를 넣어 주세요: {size!r}")
+                raise TypeError(f"{_title(cls)}: {size!r}, expected int or dtype")
             slots.append(size)
 
         if missing := [p.__name__ for p in params[len(sizes) :] if p.evaluate_default is None]:
-            raise ShapeError(f"{cls.__name__} 에 {', '.join(missing)} 축의 크기가 없어요")
+            raise ShapeError(f"{_title(cls)}: missing {', '.join(missing)}")
 
         axes = Binding({p: (size,) for p, size in zip(params, slots, strict=False)})
         axes.fill(params)
@@ -62,9 +62,8 @@ class Fn:
         return Fn._sized[key]
 
     def __new__(cls, *args: object, **kwargs: object) -> Self:
-        if params := cls.__type_params__:
-            names = ", ".join(p.__name__ for p in params)
-            raise ShapeError(f"축의 크기를 먼저 주세요: {cls.__name__}[{names}](...)")
+        if cls.__type_params__:
+            raise ShapeError(f"{cls.__name__} has no sizes, use {_title(cls)}(...)")
         return super().__new__(cls)
 
     @property
@@ -80,14 +79,14 @@ class Fn:
 
         axes = Binding(cls._axes.found)
         for name, x in (*zip(names, args, strict=False), *kwargs.items()):
-            axes.match(hints.get(name), x, f"{cls.__name__} 입력 {name}")
+            axes.match(hints.get(name), x, f"{cls.__name__}: {name}")
         axes.fill(forward.__type_params__)
 
         named = [axes.attach(hints.get(n), x) for n, x in zip(names, args, strict=False)]
         kwargs = {name: axes.attach(hints.get(name), x) for name, x in kwargs.items()}
         out = axes.into(forward)(self, *named, *args[len(names) :], **kwargs)
 
-        axes.match(hints.get("return"), out, f"{cls.__name__} 출력")
+        axes.match(hints.get("return"), out, f"{cls.__name__}: return")
         return axes.attach(hints.get("return"), out)
 
 
@@ -110,11 +109,15 @@ def _bind_class(cls: type[Fn], name: str, axes: Binding) -> type[Fn]:
     return cast("type[Fn]", type(name, (cls, *parents), body))
 
 
+def _title(cls: type[Fn]) -> str:
+    """Heads[C, N, K]"""
+    return f"{cls.__name__}[{', '.join(p.__name__ for p in cls.__type_params__)}]"
+
+
 def _hints(forward: FunctionType) -> Mapping[str, object]:
     try:
         return forward.__annotations__  # 처음 한 번만 계산되고 함수에 남아요
     except TypeError as e:
         raise ShapeError(
-            f"{forward.__qualname__} 의 힌트를 읽을 수 없어요 ({e}). 힌트에는 축 이름만 쓰고, "
-            "계산은 forward[B, T, U = T // 2] 처럼 기본값으로 옮겨 주세요"
+            f"{forward.__qualname__}: no axis math in hints, use a default: [T, U = T // 2]"
         ) from e

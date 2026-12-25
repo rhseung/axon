@@ -36,9 +36,9 @@ def _create(name: BackendName) -> NumPyBackend | MLXBackend:
             try:
                 from axon._core.backend._mlx import MLXBackend
             except ModuleNotFoundError as e:
-                raise ModuleNotFoundError("MLX 가 없어요. `axon[mlx]` 로 설치하세요") from e
+                raise ModuleNotFoundError("MLX not found, install axon[mlx]") from e
             return MLXBackend()
         case "cupy":
-            raise NotImplementedError("CuPy 백엔드는 아직 없어요")
+            raise NotImplementedError("CuPy is not supported yet")
         case _:
-            raise ValueError(f"모르는 백엔드예요: {name!r} (numpy, mlx)")
+            raise ValueError(f"backend {name!r}, expected 'numpy' or 'mlx'")

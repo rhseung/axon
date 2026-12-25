@@ -25,7 +25,7 @@ class MLXBackend(Backend[mx.array, mx.Dtype]):
 
     def dtype(self, dtype: type[DType]) -> mx.Dtype:
         if dtype is f64 and mx.default_device().type == mx.gpu:
-            raise TypeError("Metal 은 f64 를 계산하지 못해요. f32 를 쓰거나 NumPy 백엔드를 쓰세요")
+            raise TypeError("no f64 on Metal, use f32 or NumPy")
         return super().dtype(dtype)
 
     def from_numpy(self, a: np.ndarray, dtype: type[DType]) -> mx.array:

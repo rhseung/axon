@@ -35,5 +35,5 @@ class Exact(int):
 
     def _divide(self, a: int, b: int) -> Self:
         if a % b:
-            raise ShapeError(f"{a} 은(는) {b} (으)로 나누어떨어지지 않아요")
+            raise ShapeError(f"{a} % {b} != 0")
         return type(self)(a // b)
