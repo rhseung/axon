@@ -9,23 +9,28 @@
   전체 비교는 `x.equal(y)`, `x.allclose(y)` -> bool. Tensor 는 해시가 안 돼요.
 - `bool(t)`, `if t:` 는 원소가 하나일 때만. 스칼라 결과는 0차원 Tensor, Python 값은 `.item()`
   으로만.
-- Python 숫자는 들어오자마자 약한 0차원 Tensor 가 돼요. 그래서 프리미티브는 Tensor 끼리만 구현해요.
+- Python 숫자는 들어오자마자 상대 텐서에 맞춘 dtype 의 0차원 Tensor 가 돼요. 그래서 프리미티브는
+  Tensor 끼리만 구현해요.
 - NumPy 와 바로 섞으면 오류 (`__array_ufunc__ = None`). 주고받기는
   `Tensor.from_numpy(a, f32)` / `t.to_numpy()`, `Tensor.from_list([[1, 2]], i64)` / `t.to_list()`.
 
-값 감싸기, NumPy·리스트와 주고받기, 출력만 있어요. 연산자는 아직 구현 전이에요. 같이 써요.
+연산자는 `+` 만 있어요. 나머지는 아직 구현 전이에요.
 """
 
 from collections.abc import Sequence
-from typing import ClassVar
+from types import NotImplementedType
+from typing import ClassVar, Never, overload
 
 import numpy as np
 
 from axon._core.backend import Array, backend_of, load
-from axon._core.dtype import DType
+from axon._core.dtype import DType, promote_scalar
+from axon._core.primitive import Primitive
 from axon._core.shape import Shape
 
 type Values = Sequence[float | Values]
+
+add = Primitive()
 
 
 class Tensor[DT: DType, *S]:
@@ -85,6 +90,36 @@ class Tensor[DT: DType, *S]:
         if self._shape.size != 1:
             raise ValueError(f"원소가 하나일 때만 참·거짓을 알 수 있어요: {self._title()}")
         return bool(self.item())
+
+    @overload
+    def __add__(self, other: Tensor[DT, *S] | float, /) -> Tensor[DT, *S]: ...
+    @overload  # (B, K) + (K,)
+    def __add__[A, *R](self: Tensor[DT, A, *R], other: Tensor[DT, *R], /) -> Tensor[DT, A, *R]: ...
+    @overload  # (K,) + (B, K)
+    def __add__[A, *R](self: Tensor[DT, *R], other: Tensor[DT, A, *R], /) -> Tensor[DT, A, *R]: ...
+    def __add__[*R, *O](self, other: Tensor[DT, *R] | float, /) -> Tensor[DT, *O]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else add(self, lifted)
+
+    def __radd__(self, other: float, /) -> Tensor[DT, *S]:
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else add(lifted, self)
+
+    def __iadd__(self, other: Never, /) -> Never:  # else Python runs x = x + y
+        raise TypeError("Tensor is immutable")
+
+    def _lift[D: DType, *A](
+        self, other: Tensor[D, *A] | float
+    ) -> Tensor[D, *A] | Tensor[DType] | NotImplementedType:
+        if isinstance(other, Tensor):
+            return other
+        if not isinstance(other, (bool, int, float)):
+            return NotImplemented
+        dtype = promote_scalar(self._dtype, other)
+        if dtype.kind == "int" and not -(2**dtype.digits) <= other < 2**dtype.digits:
+            raise OverflowError(f"{other} does not fit in {dtype.name}")
+        data = backend_of(self._data).from_numpy(np.asarray(other), dtype.name)
+        return Tensor(data, dtype, Shape())
 
     def __repr__(self) -> str:
         values = np.array2string(self.to_numpy(), separator=", ", precision=4)

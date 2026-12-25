@@ -11,6 +11,7 @@ MODULES = [
     "axon._core.binding",
     "axon._core.fn",
     "axon._core.op",
+    "axon._core.primitive",
     "axon._core.ops",
     "axon._core.autodiff",
     "axon._core.rng",

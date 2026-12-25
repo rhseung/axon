@@ -226,7 +226,7 @@ def test_dtype_parameter() -> None:
 
     assert AnyType()(zeros_of(i64, 2), zeros_of(i64, 2)).dtype is i64
     with pytest.raises(TypeError, match="i64 자리에 f32"):
-        AnyType()(zeros_of(i64, 2), zeros(2))
+        AnyType()(zeros_of(i64, 2), zeros(2))  # ty: ignore[invalid-argument-type]
 
 
 def test_axis_math_does_not_go_in_hints() -> None:

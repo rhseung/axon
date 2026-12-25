@@ -9,5 +9,17 @@
 - 출력 dtype 이 bool 이나 정수면 엔진이 자동으로 상수로 다뤄요.
 - backward 도 Tensor 연산으로 써요 (2계 미분이 그대로 되게).
 
-아직 구현 전이에요. 같이 써요.
+노드 기록은 아직 구현 전이에요 (자동미분 엔진 단계).
 """
+
+from abc import ABC, abstractmethod
+
+
+class Op[*In, Out](ABC):
+    """입력 타입들과 출력 타입을 적으면, backward 의 기울기 개수와 shape 를 ty 가 맞춰 봐요."""
+
+    @abstractmethod
+    def forward(self, *xs: *In) -> Out: ...
+
+    def backward(self, g: Out, /) -> tuple[*In]:
+        raise NotImplementedError(f"{type(self).__name__} 에는 backward 가 없어요")
