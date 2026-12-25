@@ -243,7 +243,7 @@ ax.load("ckpt.safetensors", model=model, opt=opt)
 
 | import | 이름 |
 | --- | --- |
-| `axon` | `Tensor`, `Fn`, `Shape`, `DType`, `Int`, `Float` 과 dtype, `grad`, `value_and_grad`, `seed`, `save`, `load` |
+| `axon` | `Tensor`, `Fn`, `Shape`, `DType`, `Bool`, `Int`, `Float` 과 dtype, `grad`, `value_and_grad`, `seed`, `save`, `load` |
 | `axon.net` | 레이어, 활성화, 손실, `net.init` |
 | `axon.optim` | `SGD`, `Adam`, `AdamW`, `optim.sched` |
 | `axon.data` | `Loader` |

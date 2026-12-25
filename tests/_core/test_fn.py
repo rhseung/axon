@@ -251,3 +251,14 @@ def test_int_parameter(dtype: type[ax.Int]) -> None:
     y = Odd()(zeros_of(dtype, 2))
     assert y.dtype is dtype
     assert y.to_numpy().tolist() == [1, 1]
+
+
+class Not(ax.Fn):
+    def forward[M: ax.Bool, *S](self, x: Tensor[M, *S]) -> Tensor[ax.bool_, *S]:
+        return x == False  # noqa: E712
+
+
+def test_bool_parameter() -> None:
+    y = Not()(zeros_of(ax.bool_, 2))
+    assert y.dtype is ax.bool_
+    assert y.to_numpy().tolist() == [True, True]
