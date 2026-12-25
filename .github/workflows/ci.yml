@@ -14,5 +14,5 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run ruff check
       - run: uv run scripts/gen_prims.py --check
-      - run: uv run ty check
+      - run: uv run ax check
       - run: uv run pytest

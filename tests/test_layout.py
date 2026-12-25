@@ -37,9 +37,3 @@ MODULES = [
 @pytest.mark.parametrize("name", MODULES)
 def test_imports(name: str) -> None:
     importlib.import_module(name)
-
-
-def test_ax_command() -> None:
-    from axon.tools.__main__ import main
-
-    assert main(["check"]) == 0
