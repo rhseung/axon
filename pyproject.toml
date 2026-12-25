@@ -38,13 +38,17 @@ build-backend = "uv_build"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "N", "RUF"]
+select = ["E", "F", "I", "UP", "B", "N", "RUF", "TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.Any".msg = "Use a type parameter, a Protocol or object"
 
 [tool.ruff.lint.per-file-ignores]
 "src/axon/_core/dtype.py" = ["N801"]  # f32, i64 는 클래스지만 dtype 이름이라 일부러 소문자예요
 
 [tool.ty.rules]
 unused-ignore-comment = "error"  # 필요 없어진 ty: ignore 를 남기지 않아요
+missing-type-argument = "error"  # bare `Tensor` would mean Tensor[Any, ...]
 invalid-type-form = "ignore"  # B, T = ax.dims("B T") 를 타입 자리에 쓰기 위해 (shape 검사는 ax check 가 맡아요)
 
 [tool.pytest.ini_options]

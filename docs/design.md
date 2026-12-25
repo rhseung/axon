@@ -637,9 +637,12 @@ uv run pytest               # 백엔드 매개변수 테스트, gradcheck, hypot
 - **의존성.** 기본은 numpy, ml-dtypes(bf16), pygls, sympy(shape 도구). 선택은 `axon[mlx]`(Apple Silicon), `axon[cuda]`(cupy). 개발 그룹은 pytest, hypothesis, ruff, ty, safetensors(대조용), mlx(백엔드 테스트. Mac 은 Metal, CI 는 Linux CPU 빌드).
 - **CI.** `uv sync --locked` → `ruff format --check` → `ruff check` → `ax check`(안에서 `ty check`) → `pytest`, 그리고 `gen_prims.py --check` 로 생성 코드가 최신인지 봐요.
 - **ax 출력.** ruff 형식(`file:line:col: SHP003 메시지`)이고, 줄 단위로 `# ax: ignore[SHP003]` 로 꺼요. 설정은 pyproject 의 `[tool.ax.check]`.
-- **백엔드.** 계산은 Array API 표준(`x.__array_namespace__()`) 한 벌로 하고, 백엔드 파일에는 표준 밖 차이(dtype 대응, 난수, `out=` 제자리 쓰기, Metal f64 오류)만 둬요. NumPy 가 기준이고 MLX(Metal), CuPy(CUDA) 순서로 붙여요.
+- **백엔드.** 계산은 Array API 표준(`backend.xp`) 한 벌로 하고, 백엔드 파일에는 표준 밖 차이(dtype 대응, 난수, `out=` 제자리 쓰기, Metal f64 오류)만 둬요. NumPy 가 기준이고 MLX(Metal), CuPy(CUDA) 순서로 붙여요.
   - dtype 은 이름 문자열(`"f32"`)로만 주고받아요. 결과 dtype 은 `dtype.py` 가 정하고, `backend.cast(x, dtype)` 가 그 dtype 의 배열로 맞춰요 (argmax 는 NumPy i64, MLX uint32).
-  - 배열 타입은 `Array` Protocol 이에요. 두 라이브러리의 배열이 함께 가진 것 중 쓰는 것(`shape`, `ndim`, `dtype`, `__array_namespace__`, 이항 연산자, 크기 비교, 인덱싱)만 적었어요. 연산자 결과는 `Any` 라서 함수의 반환 타입을 `-> Array` 로 적어요.
+  - 배열 타입은 `Array` Protocol 이에요. `shape`, `ndim`, `dtype`, `__array_namespace__`, 인덱싱만 있고 연산자는 없어요. 계산은 `xp` 함수로만 해요.
+  - `xp` 의 타입은 `Namespace` Protocol 이에요. 연산이 쓰는 표준 함수만 적고, 새 함수를 쓰게 되면 한 줄 더해요. numpy 와 mlx.core 모듈이 그대로 맞는지 ty 가 봐요.
+  - `xp` 의 리덕션은 `keepdims=True` 로만 불러요. 없으면 NumPy 가 배열 대신 스칼라를 줘요. 축을 없애려면 `xp.squeeze` 를 써요.
+  - `Any` 는 쓰지 않아요. ruff `TID251` 이 `typing.Any` import 를, ty `missing-type-argument` 가 인자 없는 `Tensor` 를 막아요.
   - 백엔드 이름 타입 `BackendName` 은 바탕 클래스가 아니라 `_load.py` 에 있어요. 바탕 클래스는 자기 하위 클래스를 몰라야 해서예요.
   - MLX 의 지연 계산은 `backend.compute(*arrays)` 로 끝내요 (NumPy 는 아무 일도 안 해요).
   - 합은 `xp.sum` 대신 `backend.sum` 이에요. bf16 은 256 + 1 = 256 이라 NumPy 에서 1 을 1000번 더하면 256 이 나와요. 16비트 실수는 f32 로 더하고 마지막에 반올림해요.

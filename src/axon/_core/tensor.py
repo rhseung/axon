@@ -17,8 +17,9 @@
 연산자는 `+` 만 있어요. 나머지는 아직 구현 전이에요.
 """
 
+from collections.abc import Sequence
 from types import NotImplementedType
-from typing import Any, ClassVar, Never, overload
+from typing import ClassVar, Never, overload
 
 import numpy as np
 
@@ -27,7 +28,8 @@ from axon._core.dtype import DType, promote_scalar
 from axon._core.primitive import Primitive
 from axon._core.shape import Shape
 
-# 연산 칸. 연산이 늘어나면 gen_prims.py 가 만들어요
+type Values = Sequence[float | Values]
+
 add = Primitive()
 
 
@@ -56,7 +58,7 @@ class Tensor[DT: DType, *S]:
         return self._shape
 
     @staticmethod
-    def from_numpy[D: DType](a: np.ndarray, dtype: type[D]) -> Tensor[D, *tuple[Any, ...]]:
+    def from_numpy[D: DType, *A](a: np.ndarray, dtype: type[D]) -> Tensor[D, *A]:
         """복사해 와요. 축에는 이름이 없고, 이름은 Fn 에 들어갈 때 붙어요."""
         whole = np.issubdtype(a.dtype, np.integer) or a.dtype == np.bool_
         # 빈 리스트는 NumPy 가 f64 로 만들지만 버릴 소수점이 없어요
@@ -68,13 +70,13 @@ class Tensor[DT: DType, *S]:
         return Tensor(load("numpy").from_numpy(a, dtype.name), dtype, Shape(a.shape))
 
     @staticmethod
-    def from_list[D: DType](values: list[Any], dtype: type[D]) -> Tensor[D, *tuple[Any, ...]]:
+    def from_list[D: DType, *A](values: Values, dtype: type[D]) -> Tensor[D, *A]:
         return Tensor.from_numpy(np.array(values), dtype)
 
     def to_numpy(self) -> np.ndarray:
         return backend_of(self._data).to_numpy(self._data)
 
-    def to_list(self) -> list[Any]:
+    def to_list(self) -> Values:
         if not self._shape:
             raise ValueError("0차원 텐서는 리스트가 될 수 없어요. 값은 .item() 으로 꺼내세요")
         return self.to_numpy().tolist()
@@ -91,11 +93,11 @@ class Tensor[DT: DType, *S]:
 
     @overload
     def __add__(self, other: Tensor[DT, *S] | float, /) -> Tensor[DT, *S]: ...
-    @overload  # 오른쪽에 앞 축이 없어요: (B, K) + (K,)
+    @overload  # (B, K) + (K,)
     def __add__[A, *R](self: Tensor[DT, A, *R], other: Tensor[DT, *R], /) -> Tensor[DT, A, *R]: ...
-    @overload  # 왼쪽에 앞 축이 없어요: (K,) + (B, K)
+    @overload  # (K,) + (B, K)
     def __add__[A, *R](self: Tensor[DT, *R], other: Tensor[DT, A, *R], /) -> Tensor[DT, A, *R]: ...
-    def __add__(self, other: Any, /) -> Any:
+    def __add__[*R, *O](self, other: Tensor[DT, *R] | float, /) -> Tensor[DT, *O]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else add(self, lifted)
 
@@ -103,19 +105,19 @@ class Tensor[DT: DType, *S]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else add(lifted, self)
 
-    def __iadd__(self, other: Never, /) -> Never:
-        # 없으면 파이썬이 x = x + y 로 바꿔 읽어서, 제자리에서 바뀐 것처럼 보여요
-        raise TypeError("텐서는 바뀌지 않아요. x += y 대신 x = x + y 로 쓰세요")
+    def __iadd__(self, other: Never, /) -> Never:  # else Python runs x = x + y
+        raise TypeError("Tensor is immutable")
 
-    def _lift(self, other: object) -> Tensor[Any, *tuple[Any, ...]] | NotImplementedType:
-        """연산자의 상대를 Tensor 로 맞춰요. Tensor 도 Python 숫자도 아니면 NotImplemented."""
+    def _lift[D: DType, *A](
+        self, other: Tensor[D, *A] | float
+    ) -> Tensor[D, *A] | Tensor[DType] | NotImplementedType:
         if isinstance(other, Tensor):
             return other
         if not isinstance(other, (bool, int, float)):
             return NotImplemented
         dtype = promote_scalar(self._dtype, other)
         if dtype.kind == "int" and not -(2**dtype.digits) <= other < 2**dtype.digits:
-            raise OverflowError(f"{other} 은(는) {dtype.name} 에 담을 수 없어요")
+            raise OverflowError(f"{other} does not fit in {dtype.name}")
         data = backend_of(self._data).from_numpy(np.asarray(other), dtype.name)
         return Tensor(data, dtype, Shape())
 
@@ -123,7 +125,7 @@ class Tensor[DT: DType, *S]:
         values = np.array2string(self.to_numpy(), separator=", ", precision=4)
         return f"{self._title()}\n{values}"
 
-    def _renamed(self, shape: Shape) -> Tensor[DT, *tuple[Any, ...]]:
+    def _renamed[*A](self, shape: Shape) -> Tensor[DT, *A]:
         """값은 같고 축 이름만 다른 텐서. Fn 이 이름 없는 축에 이름을 붙일 때 써요."""
         return Tensor(self._data, self._dtype, shape)
 

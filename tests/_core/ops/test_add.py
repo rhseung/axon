@@ -1,7 +1,5 @@
 """`a + b` 의 값, dtype, 축 이름. 이후 연산 테스트의 본보기예요."""
 
-from typing import Any
-
 import numpy as np
 import pytest
 
@@ -10,13 +8,14 @@ from axon import DType, Shape, Tensor, bf16, bool_, f16, f32, f64, i32, i64
 from axon._core.backend import Backend
 from axon._core.ops.add import Add
 from axon._core.shape import Axis, ShapeError
+from axon._core.tensor import Values
 
 B, T, K = Axis("B", 2), Axis("T", 2), Axis("K", 3)
 
-type AnyTensor = Tensor[Any, *tuple[Any, ...]]
 
-
-def make(backend: Backend, values: Any, dtype: type[DType], *shape: int) -> AnyTensor:
+def make[D: DType, *S](
+    backend: Backend, values: Values | float, dtype: type[D], *shape: int
+) -> Tensor[D, *S]:
     return Tensor(backend.from_numpy(np.array(values), dtype.name), dtype, Shape(shape))
 
 
@@ -74,13 +73,13 @@ def test_dtype(backend: Backend, a: type[DType], b: type[DType], expected: type[
 
 def test_adds_after_promotion(backend: Backend) -> None:
     big = 2**31 - 1  # i32 로 먼저 더하면 넘쳐요
-    y = make(backend, [big], i32, 1) + make(backend, [1], i64, 1)
+    y = make(backend, [big], i32, 1) + make(backend, [1], i64, 1)  # ty: ignore[unsupported-operator]
     assert y.to_list() == [2**31]
 
 
 def test_integers_and_floats_do_not_mix(backend: Backend) -> None:
     with pytest.raises(TypeError, match=r"astype\(f32\)"):
-        make(backend, [1], i64, 1) + make(backend, [1], f32, 1)
+        make(backend, [1], i64, 1) + make(backend, [1], f32, 1)  # ty: ignore[unsupported-operator]
 
 
 @pytest.mark.parametrize(
@@ -125,7 +124,7 @@ def test_only_tensors_and_numbers() -> None:
 
 def test_no_in_place_add() -> None:
     x = Tensor.from_list([1.0], f32)
-    with pytest.raises(TypeError, match="x = x \\+ y"):
+    with pytest.raises(TypeError, match="immutable"):
         x += 1  # ty: ignore[unsupported-operator]
 
 

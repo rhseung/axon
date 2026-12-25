@@ -1,7 +1,5 @@
 """값, dtype, 축 이름이 같이 다니는지, 밖으로는 이름 있는 변환으로만 나가는지 봐요."""
 
-from typing import Any
-
 import ml_dtypes
 import numpy as np
 import pytest
@@ -11,7 +9,9 @@ from axon._core.backend import Backend
 from axon._core.shape import Axis
 
 
-def wrap(backend: Backend, a: np.ndarray, dtype: type[DType], shape: Shape) -> Tensor[Any, Any]:
+def wrap[D: DType, *S](
+    backend: Backend, a: np.ndarray, dtype: type[D], shape: Shape
+) -> Tensor[D, *S]:
     return Tensor(backend.from_numpy(a, dtype.name), dtype, shape)
 
 
