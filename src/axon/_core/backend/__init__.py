@@ -2,7 +2,7 @@
 
 from axon._core.backend._array import Array
 from axon._core.backend._backend_of import backend_of
-from axon._core.backend._base import Backend, DTypeName
+from axon._core.backend._base import Backend
 from axon._core.backend._load import BackendName, load
 from axon._core.backend._namespace import Axes, Namespace
 
@@ -11,7 +11,6 @@ __all__ = [
     "Axes",
     "Backend",
     "BackendName",
-    "DTypeName",
     "Namespace",
     "backend_of",
     "load",

@@ -1,7 +1,7 @@
 """DType, 승격 규칙, 약한 스칼라 규칙.
 
 규칙은 우리가 갖고, 백엔드는 정해진 dtype 으로 계산만 해요.
-백엔드와는 이름(`f32.name`)으로만 만나요.
+이 파일은 백엔드를 import 하지 않아요.
 
 - 목록: `bool_`, `i32`, `i64`, `f16`, `bf16`, `f32`, `f64`. 기본은 `f32`.
   만들 때 항상 dtype 을 명시해서 백엔드 기본값(NumPy f64, MLX f32)이 끼어들지 않아요.
@@ -22,9 +22,8 @@
 - bf16 은 ml-dtypes 로 세 백엔드에서 같은 이름. Metal 에서 f64 는 몰래 CPU 로 돌리지 않고 오류.
 """
 
-from typing import ClassVar, Literal, cast
+from typing import ClassVar, Literal
 
-type DTypeName = Literal["bool_", "i32", "i64", "f16", "bf16", "f32", "f64"]
 type Kind = Literal["bool", "int", "float"]
 
 
@@ -34,14 +33,13 @@ class DType:
     하위 클래스를 선언할 때마다 `__init_subclass__` 가 불려서, 선언한 줄의 값을 클래스에 적어요.
     """
 
-    name: ClassVar[DTypeName]
+    name: ClassVar[str]
     kind: ClassVar[Kind]
     digits: ClassVar[int]  # 유효 숫자 비트 수 (정수는 부호를 뺀 비트 수)
     exp: ClassVar[int]  # 지수 비트 수. 클수록 표현 범위가 넓어요
 
     def __init_subclass__(cls, *, kind: Kind, digits: int, exp: int = 0) -> None:
-        # __name__ 의 타입은 그냥 str 이라 cast 해요. 이름이 목록과 맞는지는 테스트가 봐요
-        cls.name = cast(DTypeName, cls.__name__)
+        cls.name = cls.__name__
         cls.kind, cls.digits, cls.exp = kind, digits, exp
 
 
