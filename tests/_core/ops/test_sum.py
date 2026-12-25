@@ -2,7 +2,7 @@ import pytest
 from helpers import check_backward, exact, make
 
 import axon as ax
-from axon import DType, Tensor, bf16, bool_, f32, i32, i64
+from axon import DType, Tensor, bf16, f32, i32, i64
 from axon._core.backend import Backend
 from axon._core.ops.sum import Sum
 from axon._core.shape import Axis, ShapeError
@@ -54,7 +54,7 @@ def test_bf16_does_not_stall(backend: Backend) -> None:
 
 
 def test_bool(backend: Backend) -> None:
-    y = make(backend, [[True, True, False], [True, True, True]], bool_, B, K).sum(K)
+    y = make(backend, [[True, True, False], [True, True, True]], ax.bool, B, K).sum(K)
     assert y.dtype is backend.dtype_of(y._data) is i64
     assert y.to_list() == [2, 3]
 

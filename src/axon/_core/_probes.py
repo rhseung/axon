@@ -2,7 +2,8 @@
 
 from typing import assert_type
 
-from axon._core.dtype import DType, Float, Int, Num, bool_, f32, i64
+from axon._core.dtype import DType, f32, floating, i64, integer, number
+from axon._core.dtype import bool as bool_
 from axon._core.tensor import Tensor
 
 
@@ -38,7 +39,7 @@ def detach[DT: DType, B](x: Tensor[DT, B]) -> None:
     assert_type(x.detach(), Tensor[DT, B])
 
 
-def div[D: Float, B, K](
+def div[D: floating, B, K](
     x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
 ) -> None:
     assert_type(x / x, Tensor[D, B, K])
@@ -59,7 +60,7 @@ def eq[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, 
     _ = x == b  # shape unknown to ty
 
 
-def exp[F: Float, B](x: Tensor[F, B]) -> None:
+def exp[F: floating, B](x: Tensor[F, B]) -> None:
     assert_type(x.exp(), Tensor[F, B])
 
 
@@ -84,7 +85,7 @@ def le[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, 
     _ = x <= b  # shape unknown to ty
 
 
-def log[F: Float, B](x: Tensor[F, B]) -> None:
+def log[F: floating, B](x: Tensor[F, B]) -> None:
     assert_type(x.log(), Tensor[F, B])
 
 
@@ -95,7 +96,7 @@ def lt[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, 
     _ = x < b  # shape unknown to ty
 
 
-def matmul[F: Float, B, T, K, N, M](
+def matmul[F: floating, B, T, K, N, M](
     x: Tensor[F, B, K], w: Tensor[F, K, N], q: Tensor[F, B, N, T, K], k: Tensor[F, B, N, K, M]
 ) -> None:
     assert_type(x @ w, Tensor[F, B, N])
@@ -109,13 +110,13 @@ def max_0[D: DType, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
     return x.max(K)
 
 
-def mean_0[D: Float, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
+def mean_0[D: floating, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
     assert_type(x.mean(), Tensor[D])
     x.mean(-1, keep=True)
     return x.mean(K)
 
 
-def mean_1[D: Int | bool_, B, K](x: Tensor[D, B, K]) -> Tensor[f32, B]:
+def mean_1[D: integer | bool_, B, K](x: Tensor[D, B, K]) -> Tensor[f32, B]:
     assert_type(x.mean(), Tensor[f32])
     x.mean(-1, keep=True)
     return x.mean(K)
@@ -142,11 +143,11 @@ def ne[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, 
     _ = x != b  # shape unknown to ty
 
 
-def neg[N: Num, B](x: Tensor[N, B]) -> None:
+def neg[N: number, B](x: Tensor[N, B]) -> None:
     assert_type(-x, Tensor[N, B])
 
 
-def pow[D: Float, B, K](
+def pow[D: floating, B, K](
     x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
 ) -> None:
     assert_type(x**x, Tensor[D, B, K])
@@ -161,7 +162,7 @@ def reshape[DT: DType, B, K, *S](x: Tensor[DT, *S, B, K]) -> Tensor[DT, *S, K, B
     return x.reshape(*S, K, B)
 
 
-def softmax[F: Float, B, K](x: Tensor[F, B, K]) -> None:
+def softmax[F: floating, B, K](x: Tensor[F, B, K]) -> None:
     assert_type(x.softmax(K), Tensor[F, B, K])
 
 
@@ -170,11 +171,11 @@ def split[DT: DType, B, K, M, N](x: Tensor[DT, B, K]) -> Tensor[DT, B, M]:
     return a
 
 
-def sqrt[F: Float, B](x: Tensor[F, B]) -> None:
+def sqrt[F: floating, B](x: Tensor[F, B]) -> None:
     assert_type(x.sqrt(), Tensor[F, B])
 
 
-def sub[D: Num, B, K](
+def sub[D: number, B, K](
     x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
 ) -> None:
     assert_type(x - x, Tensor[D, B, K])
@@ -204,7 +205,7 @@ def take[DT: DType, V, C, B, T](x: Tensor[DT, V, C], idx: Tensor[i64, B, T]) -> 
     return x.take(idx, V)
 
 
-def tanh[F: Float, B](x: Tensor[F, B]) -> None:
+def tanh[F: floating, B](x: Tensor[F, B]) -> None:
     assert_type(x.tanh(), Tensor[F, B])
 
 
@@ -213,7 +214,7 @@ def transpose[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, K, B]:
     return x.transpose(B, K)
 
 
-def var_0[D: Float, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
+def var_0[D: floating, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
     assert_type(x.var(), Tensor[D])
     x.var(-1, keep=True)
     return x.var(K)

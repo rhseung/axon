@@ -1,12 +1,12 @@
 # y(x)[k] = exp(x[k]) / sum_j exp(x[j]), no own backward
 # Computed with x - m, m = max_k x[k] detached, against overflow.
 
-from axon._core.dtype import Float, bf16, f16, f32, require_float
+from axon._core.dtype import bf16, f16, f32, floating, require_float
 from axon._core.op import Op
 from axon._core.tensor import Tensor
 
 
-class Softmax[F: Float, *S](Op[Tensor[F, *S], Tensor[F, *S]]):
+class Softmax[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S]]):
     def __init__(self, axis: int) -> None:
         self.axis = axis
 

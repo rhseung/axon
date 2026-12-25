@@ -1,7 +1,8 @@
 import pytest
 from helpers import check_backward, exact, make
 
-from axon import DType, Tensor, bf16, bool_, f16, f32, i32, i64
+import axon as ax
+from axon import DType, Tensor, bf16, f16, f32, i32, i64
 from axon._core.backend import Backend
 from axon._core.ops.div import Div
 from axon._core.shape import Axis
@@ -23,11 +24,11 @@ def test_divides_by_axis_name(backend: Backend) -> None:
     [
         (f16, f16, f16),
         (f16, bf16, f32),
-        (bool_, f16, f16),
+        (ax.bool, f16, f16),
         (i32, i64, f32),
         (i64, i64, f32),
-        (bool_, i64, f32),
-        (bool_, bool_, f32),
+        (ax.bool, i64, f32),
+        (ax.bool, ax.bool, f32),
     ],
 )
 def test_dtype(backend: Backend, a: type[DType], b: type[DType], expected: type[DType]) -> None:

@@ -38,7 +38,7 @@ build-backend = "uv_build"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "N", "RUF", "TID251"]
+select = ["E", "F", "I", "UP", "B", "N", "RUF", "TID251", "A004"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "typing.Any".msg = "Use a type parameter, a Protocol or object"

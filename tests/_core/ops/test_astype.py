@@ -1,7 +1,8 @@
 import pytest
 from helpers import check_backward, exact, make
 
-from axon import DType, bool_, f16, f32, f64, i32, i64
+import axon as ax
+from axon import DType, f16, f32, f64, i32, i64
 from axon._core.backend import Backend
 from axon._core.ops.astype import AsType
 from axon._core.shape import Axis
@@ -11,7 +12,7 @@ B = Axis("B", 3)
 
 @pytest.mark.parametrize(
     ("dtype", "expected"),
-    [(f32, [-1.5, 0, 2.5]), (i64, [-1, 0, 2]), (bool_, [True, False, True])],
+    [(f32, [-1.5, 0, 2.5]), (i64, [-1, 0, 2]), (ax.bool, [True, False, True])],
 )
 def test_converts(backend: Backend, dtype: type[DType], expected: list[float]) -> None:
     y = make(backend, [-1.5, 0, 2.5], f16, B).astype(dtype)

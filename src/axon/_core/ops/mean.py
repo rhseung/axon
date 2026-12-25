@@ -2,13 +2,13 @@
 
 from typing import cast
 
-from axon._core.dtype import Float, bf16, f16, f32, i32, i64
+from axon._core.dtype import bf16, f16, f32, floating, i32, i64
 from axon._core.op import Op
 from axon._core.reduction import Reduction
 from axon._core.tensor import Tensor
 
 
-class Mean[F: Float, *S, *O](Op[Tensor[F, *S], Tensor[F, *O]]):
+class Mean[F: floating, *S, *O](Op[Tensor[F, *S], Tensor[F, *O]]):
     def __init__(self, axis: int | None = None, *, keep: bool = False) -> None:
         self.axis, self.keep = axis, keep
 

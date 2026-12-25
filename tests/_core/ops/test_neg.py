@@ -1,7 +1,8 @@
 import pytest
 from helpers import check_backward, exact, make
 
-from axon import DType, bool_, f16, i32
+import axon as ax
+from axon import DType, f16, i32
 from axon._core.backend import Backend
 from axon._core.ops.neg import Neg
 from axon._core.shape import Axis
@@ -18,8 +19,8 @@ def test_negates(backend: Backend, dtype: type[DType]) -> None:
 
 
 def test_mask(backend: Backend) -> None:
-    with pytest.raises(TypeError, match=r"-bool_: use \.astype\(i64\)"):
-        -make(backend, [True, False], bool_, B)  # ty: ignore[unsupported-operator]
+    with pytest.raises(TypeError, match=r"-bool: use \.astype\(i64\)"):
+        -make(backend, [True, False], ax.bool, B)  # ty: ignore[unsupported-operator]
 
 
 def test_backward() -> None:

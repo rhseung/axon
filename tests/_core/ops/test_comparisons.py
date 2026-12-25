@@ -6,14 +6,14 @@ import pytest
 from helpers import make
 
 import axon as ax
-from axon import DType, Tensor, bf16, bool_, f16, f32, i32, i64
+from axon import DType, Tensor, bf16, f16, f32, i32, i64
 from axon._core.backend import Backend
 from axon._core.shape import Axis, ShapeError
 
 B, K, T = Axis("B", 2), Axis("K", 3), Axis("T", 2)
 OPERATORS = [operator.eq, operator.ne, operator.lt, operator.le, operator.gt, operator.ge]
 
-type Compare = Callable[[object, object], Tensor[bool_, *tuple[object, ...]]]
+type Compare = Callable[[object, object], Tensor[ax.bool, *tuple[object, ...]]]
 
 
 @pytest.mark.parametrize("compare", OPERATORS)
@@ -21,7 +21,7 @@ def test_compares_each_element(backend: Backend, compare: Compare) -> None:
     x = make(backend, [[1, 2, 3], [3, 2, 1]], f32, B, K)
     b = make(backend, [2, 2, 2], f32, K)
     for y in (compare(x, b), compare(x, 2)):
-        assert y.dtype is backend.dtype_of(y._data) is bool_
+        assert y.dtype is backend.dtype_of(y._data) is ax.bool
         assert y.to_list() == [[compare(v, 2) for v in row] for row in [[1, 2, 3], [3, 2, 1]]]
         assert repr(y.shape) == "(B=2, K=3)"
     assert compare(2, x).to_list() == [
@@ -30,7 +30,7 @@ def test_compares_each_element(backend: Backend, compare: Compare) -> None:
     ]
 
 
-@pytest.mark.parametrize(("a", "b"), [(i32, i64), (f16, bf16), (bool_, f32), (bool_, i64)])
+@pytest.mark.parametrize(("a", "b"), [(i32, i64), (f16, bf16), (ax.bool, f32), (ax.bool, i64)])
 def test_mixed_dtypes(backend: Backend, a: type[DType], b: type[DType]) -> None:
     x, y = make(backend, [0, 1], a, B), make(backend, [1, 1], b, B)
     assert operator.eq(x, y).to_list() == [False, True]

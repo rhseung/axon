@@ -1,7 +1,8 @@
 import pytest
 from helpers import check_backward, exact, make
 
-from axon import DType, bf16, bool_, f32, i64
+import axon as ax
+from axon import DType, bf16, f32, i64
 from axon._core.backend import Backend
 from axon._core.ops.max import Max
 from axon._core.shape import Axis
@@ -22,8 +23,8 @@ def test_max(backend: Backend, dtype: type[DType]) -> None:
 
 
 def test_mask(backend: Backend) -> None:
-    y = make(backend, [[False, False], [False, True]], bool_, B, 2).max(-1)
-    assert y.dtype is bool_
+    y = make(backend, [[False, False], [False, True]], ax.bool, B, 2).max(-1)
+    assert y.dtype is ax.bool
     assert y.to_list() == [False, True]
 
 

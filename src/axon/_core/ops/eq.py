@@ -1,6 +1,7 @@
 # y(a, b) = a == b, bool mask, no gradient
 
-from axon._core.dtype import DType, bool_
+from axon._core.dtype import DType
+from axon._core.dtype import bool as bool_
 from axon._core.op import Op
 from axon._core.spec import Spec
 from axon._core.tensor import Tensor

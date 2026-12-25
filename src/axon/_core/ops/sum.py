@@ -4,7 +4,8 @@
 
 from typing import cast
 
-from axon._core.dtype import DType, bool_, i64
+from axon._core.dtype import DType, i64
+from axon._core.dtype import bool as bool_
 from axon._core.op import Op
 from axon._core.reduction import Reduction
 from axon._core.shape import Shape

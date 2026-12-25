@@ -227,19 +227,15 @@ def test_bounds(tmp_path: Path) -> None:
     labels, problems = run(
         tmp_path,
         """
-        from axon import Bool, Float
+        from axon import floating
 
-        def f[F: Float, M: Bool, B, K](
-            x: Tensor[F, B, K], w: Tensor[DType, B, K], m: Tensor[M, B, K]
-        ):
+        def f[F: floating, B, K](x: Tensor[F, B, K], w: Tensor[DType, B, K]):
             y = x / 2
             z = w.sum(K)
-            v = m.max(K)
         """,
     )
     assert labels["y"] == "Tensor[F, B, K]"
     assert labels["z"] == "Tensor[DType, B]"
-    assert labels["v"] == "Tensor[M, B]"
     assert not problems
 
 

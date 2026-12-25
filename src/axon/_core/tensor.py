@@ -7,7 +7,19 @@ from typing import ClassVar, Never, TypeVar, overload
 import numpy as np
 
 from axon._core.backend import Array, backend_of, load
-from axon._core.dtype import DType, Float, Int, Kind, Num, bool_, f32, i32, i64, promote_scalar
+from axon._core.dtype import (
+    DType,
+    Kind,
+    f32,
+    floating,
+    i32,
+    i64,
+    integer,
+    number,
+    promote_scalar,
+    require_dtype,
+)
+from axon._core.dtype import bool as bool_
 from axon._core.primitive import Primitive
 from axon._core.shape import Shape
 
@@ -74,6 +86,7 @@ class Tensor[DT: DType, *S]:
     @staticmethod
     def from_numpy[D: DType, *A](a: np.ndarray, dtype: type[D]) -> Tensor[D, *A]:
         """Copies. Axes get names when a Fn takes the tensor."""
+        require_dtype(dtype)
         whole = np.issubdtype(a.dtype, np.integer) or a.dtype == np.bool_
         if dtype.kind is not Kind.FLOAT and not whole and a.size:  # np.array([]) is f64
             raise TypeError(
@@ -126,7 +139,7 @@ class Tensor[DT: DType, *S]:
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[D, *O]: ...
     @overload
-    def __add__[D: Num, *R, *O](
+    def __add__[D: number, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[D, *O]: ...
     def __add__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
@@ -147,31 +160,31 @@ class Tensor[DT: DType, *S]:
         raise TypeError("Tensor is immutable")
 
     @overload
-    def __truediv__[I: Int | bool_](self: Tensor[I, *S], other: int, /) -> Tensor[f32, *S]: ...
+    def __truediv__[I: integer | bool_](self: Tensor[I, *S], other: int, /) -> Tensor[f32, *S]: ...
     @overload
     def __truediv__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
     @overload
-    def __truediv__[D: Float](
+    def __truediv__[D: floating](
         self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
     ) -> Tensor[D, *S]: ...
     @overload  # (B, K) / (K,)
-    def __truediv__[D: Float, A, *R](
+    def __truediv__[D: floating, A, *R](
         self: Tensor[D, A, *R], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[D, A, *R]: ...
     @overload  # (K,) / (B, K)
-    def __truediv__[D: Float, A, *R](
+    def __truediv__[D: floating, A, *R](
         self: Tensor[D, *R], other: Tensor[D, A, *R] | Tensor[bool_, A, *R], /
     ) -> Tensor[D, A, *R]: ...
     @overload  # other shapes: *O is unknown to ty, ax check knows it
-    def __truediv__[D: Float, *R, *O](
+    def __truediv__[D: floating, *R, *O](
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[D, *O]: ...
     @overload
-    def __truediv__[D: Float, *R, *O](
+    def __truediv__[D: floating, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[D, *O]: ...
     @overload
-    def __truediv__[I: Int | bool_, J: Int | bool_, *R, *O](
+    def __truediv__[I: integer | bool_, J: integer | bool_, *R, *O](
         self: Tensor[I, *S], other: Tensor[J, *R], /
     ) -> Tensor[f32, *O]: ...
     def __truediv__[D: DType, E: DType, *R, *O](
@@ -181,11 +194,11 @@ class Tensor[DT: DType, *S]:
         return NotImplemented if isinstance(lifted, NotImplementedType) else div.op()(self, lifted)
 
     @overload
-    def __rtruediv__[I: Int | bool_](self: Tensor[I, *S], other: int, /) -> Tensor[f32, *S]: ...
+    def __rtruediv__[I: integer | bool_](self: Tensor[I, *S], other: int, /) -> Tensor[f32, *S]: ...
     @overload
     def __rtruediv__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
     @overload
-    def __rtruediv__[D: Float](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
+    def __rtruediv__[D: floating](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
     def __rtruediv__[D: DType](self, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else div.op()(lifted, self)
@@ -202,7 +215,7 @@ class Tensor[DT: DType, *S]:
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[bool_, *O]: ...
     @overload
-    def __eq__[D: Num, *R, *O](
+    def __eq__[D: number, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[bool_, *O]: ...
     def __eq__[D: DType, *R, *O](  # ty: ignore[incompatible-method-override]
@@ -222,7 +235,7 @@ class Tensor[DT: DType, *S]:
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[bool_, *O]: ...
     @overload
-    def __ge__[D: Num, *R, *O](
+    def __ge__[D: number, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[bool_, *O]: ...
     def __ge__[D: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
@@ -240,7 +253,7 @@ class Tensor[DT: DType, *S]:
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[bool_, *O]: ...
     @overload
-    def __gt__[D: Num, *R, *O](
+    def __gt__[D: number, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[bool_, *O]: ...
     def __gt__[D: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
@@ -258,7 +271,7 @@ class Tensor[DT: DType, *S]:
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[bool_, *O]: ...
     @overload
-    def __le__[D: Num, *R, *O](
+    def __le__[D: number, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[bool_, *O]: ...
     def __le__[D: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
@@ -276,7 +289,7 @@ class Tensor[DT: DType, *S]:
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[bool_, *O]: ...
     @overload
-    def __lt__[D: Num, *R, *O](
+    def __lt__[D: number, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[bool_, *O]: ...
     def __lt__[D: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
@@ -306,7 +319,7 @@ class Tensor[DT: DType, *S]:
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[D, *O]: ...
     @overload
-    def __mul__[D: Num, *R, *O](
+    def __mul__[D: number, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[D, *O]: ...
     def __mul__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
@@ -335,7 +348,7 @@ class Tensor[DT: DType, *S]:
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[bool_, *O]: ...
     @overload
-    def __ne__[D: Num, *R, *O](
+    def __ne__[D: number, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[bool_, *O]: ...
     def __ne__[D: DType, *R, *O](  # ty: ignore[incompatible-method-override]
@@ -346,34 +359,34 @@ class Tensor[DT: DType, *S]:
             raise TypeError(f"Tensor != {type(other).__name__}")
         return ne.op()(self, lifted)
 
-    def __neg__[N: Num](self: Tensor[N, *S]) -> Tensor[N, *S]:
+    def __neg__[N: number](self: Tensor[N, *S]) -> Tensor[N, *S]:
         return neg.op()(self)
 
     @overload
-    def __pow__[D: Float](
+    def __pow__[D: floating](
         self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
     ) -> Tensor[D, *S]: ...
     @overload  # (B, K) ** (K,)
-    def __pow__[D: Float, A, *R](
+    def __pow__[D: floating, A, *R](
         self: Tensor[D, A, *R], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[D, A, *R]: ...
     @overload  # (K,) ** (B, K)
-    def __pow__[D: Float, A, *R](
+    def __pow__[D: floating, A, *R](
         self: Tensor[D, *R], other: Tensor[D, A, *R] | Tensor[bool_, A, *R], /
     ) -> Tensor[D, A, *R]: ...
     @overload  # other shapes: *O is unknown to ty, ax check knows it
-    def __pow__[D: Float, *R, *O](
+    def __pow__[D: floating, *R, *O](
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[D, *O]: ...
     @overload
-    def __pow__[D: Float, *R, *O](
+    def __pow__[D: floating, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[D, *O]: ...
     def __pow__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else pow.op()(self, lifted)
 
-    def __rpow__[D: Float](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]:
+    def __rpow__[D: floating](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else pow.op()(lifted, self)
 
@@ -385,23 +398,23 @@ class Tensor[DT: DType, *S]:
     @overload
     def __sub__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
     @overload
-    def __sub__[D: Num](
+    def __sub__[D: number](
         self: Tensor[D, *S], other: Tensor[D, *S] | Tensor[bool_, *S] | float, /
     ) -> Tensor[D, *S]: ...
     @overload  # (B, K) - (K,)
-    def __sub__[D: Num, A, *R](
+    def __sub__[D: number, A, *R](
         self: Tensor[D, A, *R], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[D, A, *R]: ...
     @overload  # (K,) - (B, K)
-    def __sub__[D: Num, A, *R](
+    def __sub__[D: number, A, *R](
         self: Tensor[D, *R], other: Tensor[D, A, *R] | Tensor[bool_, A, *R], /
     ) -> Tensor[D, A, *R]: ...
     @overload  # other shapes: *O is unknown to ty, ax check knows it
-    def __sub__[D: Num, *R, *O](
+    def __sub__[D: number, *R, *O](
         self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /
     ) -> Tensor[D, *O]: ...
     @overload
-    def __sub__[D: Num, *R, *O](
+    def __sub__[D: number, *R, *O](
         self: Tensor[bool_, *S], other: Tensor[D, *R], /
     ) -> Tensor[D, *O]: ...
     def __sub__[D: DType, E: DType, *R, *O](self, other: Tensor[D, *R] | float, /) -> Tensor[E, *O]:
@@ -413,7 +426,7 @@ class Tensor[DT: DType, *S]:
     @overload
     def __rsub__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
     @overload
-    def __rsub__[D: Num](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
+    def __rsub__[D: number](self: Tensor[D, *S], other: float, /) -> Tensor[D, *S]: ...
     def __rsub__[D: DType](self, other: float, /) -> Tensor[D, *S]:
         lifted = self._lift(other)
         return NotImplemented if isinstance(lifted, NotImplementedType) else sub.op()(lifted, self)
@@ -436,22 +449,22 @@ class Tensor[DT: DType, *S]:
     def detach(self) -> Tensor[DT, *S]:
         return detach.op()(self)
 
-    def exp[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
+    def exp[F: floating](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return exp.op()(self)
 
-    def log[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
+    def log[F: floating](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return log.op()(self)
 
     @overload  # x @ W
-    def __matmul__[F: Float, *B, M, K, N](
+    def __matmul__[F: floating, *B, M, K, N](
         self: Tensor[F, *B, M, K], other: Tensor[F, K, N], /
     ) -> Tensor[F, *B, M, N]: ...
     @overload
-    def __matmul__[F: Float, *B, M, K, N](
+    def __matmul__[F: floating, *B, M, K, N](
         self: Tensor[F, *B, M, K], other: Tensor[F, *B, K, N], /
     ) -> Tensor[F, *B, M, N]: ...
     @overload  # other shapes: *O is unknown to ty, ax check knows it
-    def __matmul__[F: Float, *R, *O](
+    def __matmul__[F: floating, *R, *O](
         self: Tensor[F, *S], other: Tensor[F, *R], /
     ) -> Tensor[F, *O]: ...
     def __matmul__[D: DType, *R, *O](self, other: Tensor[D, *R], /) -> Tensor[D, *O]:
@@ -472,15 +485,15 @@ class Tensor[DT: DType, *S]:
         return max.op(axis, keep=keep)(self)
 
     @overload
-    def mean[D: Float](self: Tensor[D, *S]) -> Tensor[D]: ...
+    def mean[D: floating](self: Tensor[D, *S]) -> Tensor[D]: ...
     @overload  # ty can't drop an axis, so *O is unknown
-    def mean[D: Float, *O](
+    def mean[D: floating, *O](
         self: Tensor[D, *S], axis: int | TypeVar | None = None, *, keep: bool = False
     ) -> Tensor[D, *O]: ...
     @overload
-    def mean[D: Int | bool_](self: Tensor[D, *S]) -> Tensor[f32]: ...
+    def mean[D: integer | bool_](self: Tensor[D, *S]) -> Tensor[f32]: ...
     @overload  # ty can't drop an axis, so *O is unknown
-    def mean[D: Int | bool_, *O](
+    def mean[D: integer | bool_, *O](
         self: Tensor[D, *S], axis: int | TypeVar | None = None, *, keep: bool = False
     ) -> Tensor[f32, *O]: ...
     def mean[D: DType, *O](
@@ -491,7 +504,7 @@ class Tensor[DT: DType, *S]:
     def reshape[*O](self, *shape: int | TypeVar) -> Tensor[DT, *O]:
         return reshape.op(*shape)(self)
 
-    def softmax[F: Float](self: Tensor[F, *S], axis: int | TypeVar) -> Tensor[F, *S]:
+    def softmax[F: floating](self: Tensor[F, *S], axis: int | TypeVar) -> Tensor[F, *S]:
         return softmax.op(axis)(self)
 
     def split[*O](
@@ -499,7 +512,7 @@ class Tensor[DT: DType, *S]:
     ) -> tuple[Tensor[DT, *O], ...]:
         return split.op(axis, sizes)(self)
 
-    def sqrt[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
+    def sqrt[F: floating](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return sqrt.op()(self)
 
     @overload
@@ -524,16 +537,16 @@ class Tensor[DT: DType, *S]:
     ) -> Tensor[DT, *O]:
         return take.op(axis)(self, idx)
 
-    def tanh[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
+    def tanh[F: floating](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return tanh.op()(self)
 
     def transpose[*O](self, a: int | TypeVar, b: int | TypeVar) -> Tensor[DT, *O]:
         return transpose.op(a, b)(self)
 
     @overload
-    def var[D: Float](self: Tensor[D, *S]) -> Tensor[D]: ...
+    def var[D: floating](self: Tensor[D, *S]) -> Tensor[D]: ...
     @overload  # ty can't drop an axis, so *O is unknown
-    def var[D: Float, *O](
+    def var[D: floating, *O](
         self: Tensor[D, *S], axis: int | TypeVar | None = None, *, keep: bool = False
     ) -> Tensor[D, *O]: ...
     def var[D: DType, *O](

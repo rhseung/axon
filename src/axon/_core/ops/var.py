@@ -1,11 +1,11 @@
 # y(x) = mean((x - mean(x))**2) along K, no own backward
 
-from axon._core.dtype import Float, bf16, f16, f32, require_float
+from axon._core.dtype import bf16, f16, f32, floating, require_float
 from axon._core.op import Op
 from axon._core.tensor import Tensor
 
 
-class Var[F: Float, *S, *O](Op[Tensor[F, *S], Tensor[F, *O]]):
+class Var[F: floating, *S, *O](Op[Tensor[F, *S], Tensor[F, *O]]):
     def __init__(self, axis: int | None = None, *, keep: bool = False) -> None:
         self.axis, self.keep = axis, keep
 

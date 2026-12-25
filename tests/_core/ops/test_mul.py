@@ -1,7 +1,8 @@
 import pytest
 from helpers import check_backward, exact, make
 
-from axon import DType, Tensor, bool_, f32, i32, i64
+import axon as ax
+from axon import DType, Tensor, f32, i32, i64
 from axon._core.backend import Backend
 from axon._core.ops.mul import Mul
 from axon._core.shape import Axis
@@ -19,7 +20,7 @@ def test_multiplies_by_axis_name(backend: Backend) -> None:
 
 
 @pytest.mark.parametrize(
-    ("a", "b", "expected"), [(bool_, f32, f32), (bool_, bool_, bool_), (i32, i64, i64)]
+    ("a", "b", "expected"), [(ax.bool, f32, f32), (ax.bool, ax.bool, ax.bool), (i32, i64, i64)]
 )
 def test_dtype(backend: Backend, a: type[DType], b: type[DType], expected: type[DType]) -> None:
     y = make(backend, [1, 0], a, B) * make(backend, [1, 1], b, B)

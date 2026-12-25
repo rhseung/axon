@@ -5,10 +5,11 @@ from typing import cast
 import numpy as np
 import pytest
 
+import axon as ax
 from axon._core.backend import Array, Backend, Namespace, backend_of, load
-from axon._core.dtype import DType, bf16, bool_, f16, f32, f64, i32, i64
+from axon._core.dtype import DType, bf16, f16, f32, f64, i32, i64
 
-DTYPES: list[type[DType]] = [bool_, i32, i64, f16, bf16, f32, f64]
+DTYPES: list[type[DType]] = [ax.bool, i32, i64, f16, bf16, f32, f64]
 FLOATS: list[type[DType]] = [f16, bf16, f32, f64]
 
 
@@ -65,7 +66,7 @@ def test_sum_does_not_stall(backend: Backend, dtype: type[DType]) -> None:
 
 
 def test_sum_of_bool_and_int(backend: Backend) -> None:
-    mask = backend.from_numpy(np.array([[True, False], [True, True]]), bool_)
+    mask = backend.from_numpy(np.array([[True, False], [True, True]]), ax.bool)
     count = backend.sum(mask, axis=1, dtype=i64, keepdims=True)
     assert backend.dtype_of(count) == i64
     np.testing.assert_array_equal(backend.to_numpy(count), [[1], [2]])

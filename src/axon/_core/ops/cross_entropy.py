@@ -8,13 +8,14 @@ from typing import cast
 import numpy as np
 
 from axon._core.backend import backend_of
-from axon._core.dtype import Float, Kind, bf16, bool_, f16, f32, i64, require_float
+from axon._core.dtype import Kind, bf16, f16, f32, floating, i64, require_float
+from axon._core.dtype import bool as bool_
 from axon._core.op import Op
 from axon._core.shape import Shape, ShapeError
 from axon._core.tensor import Tensor
 
 
-class CrossEntropy[F: Float, B, K](Op[Tensor[F, B, K], Tensor[i64, B], Tensor[F]]):
+class CrossEntropy[F: floating, B, K](Op[Tensor[F, B, K], Tensor[i64, B], Tensor[F]]):
     dtype: type[F]
     z: Tensor[F, B, K]
     hot: Tensor[bool_, B, K]  # onehot(t)

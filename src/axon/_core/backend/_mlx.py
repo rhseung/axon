@@ -7,7 +7,8 @@ import numpy as np
 
 from axon._core.backend._base import Backend
 from axon._core.backend._numpy import NumPyBackend
-from axon._core.dtype import DType, bf16, bool_, f16, f32, f64, i32, i64
+from axon._core.dtype import DType, bf16, f16, f32, f64, i32, i64
+from axon._core.dtype import bool as bool_
 
 
 class MLXBackend(Backend[mx.array, mx.Dtype]):

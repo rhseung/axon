@@ -3,13 +3,13 @@
 # ∂L/∂a = g * b * a**(b - 1)
 # ∂L/∂b = g * y * ln(a) for a > 0
 
-from axon._core.dtype import Float, require_float
+from axon._core.dtype import floating, require_float
 from axon._core.op import Op
 from axon._core.spec import Spec
 from axon._core.tensor import Tensor
 
 
-class Pow[F: Float, *S](Op[Tensor[F, *S], Tensor[F, *S], Tensor[F, *S]]):
+class Pow[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S], Tensor[F, *S]]):
     a: Tensor[F, *S]
     b: Tensor[F, *S]
     y: Tensor[F, *S]

@@ -3,7 +3,8 @@
 # ∂L/∂x = g if cond else 0
 # ∂L/∂other = 0 if cond else g
 
-from axon._core.dtype import DType, bool_
+from axon._core.dtype import DType
+from axon._core.dtype import bool as bool_
 from axon._core.op import Op
 from axon._core.shape import Shape, broadcast
 from axon._core.spec import Spec
@@ -19,7 +20,7 @@ class Where[DT: DType, *S](
         self, x: Tensor[DT, *S], cond: Tensor[bool_, *S], other: Tensor[DT, *S], /
     ) -> Tensor[DT, *S]:
         if cond.dtype is not bool_:
-            raise TypeError(f"where: cond {cond.dtype.name}, expected bool_")
+            raise TypeError(f"where: cond {cond.dtype.name}, expected bool")
         self.cond = cond
         shape = broadcast(broadcast(x.shape, other.shape), cond.shape)
         out: Spec[DT, *S] = Spec.of(x, other, shape=shape, op="where")

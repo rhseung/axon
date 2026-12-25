@@ -230,35 +230,24 @@ def test_axis_math_does_not_go_in_hints() -> None:
 
 
 class Sigmoid(ax.Fn):
-    def forward[F: ax.Float, *S](self, x: Tensor[F, *S]) -> Tensor[F, *S]:
+    def forward[F: ax.floating, *S](self, x: Tensor[F, *S]) -> Tensor[F, *S]:
         return 1 / (1 + (-x).exp())
 
 
 class Odd(ax.Fn):
-    def forward[I: ax.Int, *S](self, x: Tensor[I, *S]) -> Tensor[I, *S]:
+    def forward[I: ax.integer, *S](self, x: Tensor[I, *S]) -> Tensor[I, *S]:
         return x * 2 + 1
 
 
 @pytest.mark.parametrize("dtype", [ax.f16, ax.bf16, ax.f32])
-def test_float_parameter(dtype: type[ax.Float]) -> None:
+def test_float_parameter(dtype: type[ax.floating]) -> None:
     y = Sigmoid()(zeros_of(dtype, 2))
     assert y.dtype is dtype
     assert y.to_numpy().tolist() == [0.5, 0.5]
 
 
 @pytest.mark.parametrize("dtype", [ax.i32, ax.i64])
-def test_int_parameter(dtype: type[ax.Int]) -> None:
+def test_int_parameter(dtype: type[ax.integer]) -> None:
     y = Odd()(zeros_of(dtype, 2))
     assert y.dtype is dtype
     assert y.to_numpy().tolist() == [1, 1]
-
-
-class Not(ax.Fn):
-    def forward[M: ax.Bool, *S](self, x: Tensor[M, *S]) -> Tensor[ax.bool_, *S]:
-        return x == False  # noqa: E712
-
-
-def test_bool_parameter() -> None:
-    y = Not()(zeros_of(ax.bool_, 2))
-    assert y.dtype is ax.bool_
-    assert y.to_numpy().tolist() == [True, True]

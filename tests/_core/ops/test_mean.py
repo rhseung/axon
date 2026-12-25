@@ -1,7 +1,8 @@
 import pytest
 from helpers import make
 
-from axon import DType, bf16, bool_, f16, f32, i32, i64
+import axon as ax
+from axon import DType, bf16, f16, f32, i32, i64
 from axon._core.backend import Backend
 from axon._core.shape import Axis
 
@@ -9,7 +10,7 @@ B, K = Axis("B", 2), Axis("K", 4)
 
 
 @pytest.mark.parametrize(
-    ("dtype", "expected"), [(f32, f32), (f16, f16), (bf16, bf16), (i64, f32), (bool_, f32)]
+    ("dtype", "expected"), [(f32, f32), (f16, f16), (bf16, bf16), (i64, f32), (ax.bool, f32)]
 )
 def test_mean(backend: Backend, dtype: type[DType], expected: type[DType]) -> None:
     x = make(backend, [[1, 0, 0, 0], [1, 1, 1, 0]], dtype, B, K)

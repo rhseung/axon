@@ -1,9 +1,10 @@
 """DType and promotion: the smallest dtype that holds both, or an error.
 
-bool_ -> i32 -> i64
-bool_ -> f16, bf16 -> f32 -> f64
+bool -> i32 -> i64
+bool -> f16, bf16 -> f32 -> f64
 """
 
+import builtins
 from enum import IntEnum
 from typing import ClassVar
 
@@ -29,47 +30,51 @@ class DType:
             cls.kind = kind
 
 
-# only bounds, for ty: `def exp[F: Float](self: Tensor[F, *S])`
-class Bool(DType, kind=Kind.BOOL): ...
+# only bounds, for ty: `def exp[F: floating](self: Tensor[F, *S])`
+class number(DType): ...
 
 
-class Num(DType): ...
+class integer(number, kind=Kind.INT): ...
 
 
-class Int(Num, kind=Kind.INT): ...
+class floating(number, kind=Kind.FLOAT): ...
 
 
-class Float(Num, kind=Kind.FLOAT): ...
+class bool(DType, kind=Kind.BOOL, digits=1): ...
 
 
-class bool_(Bool, digits=1): ...
+class i32(integer, digits=31): ...
 
 
-class i32(Int, digits=31): ...
+class i64(integer, digits=63): ...
 
 
-class i64(Int, digits=63): ...
+class f16(floating, digits=11, exp=5): ...
 
 
-class f16(Float, digits=11, exp=5): ...
+class bf16(floating, digits=8, exp=8): ...
 
 
-class bf16(Float, digits=8, exp=8): ...
+class f32(floating, digits=24, exp=8): ...
 
 
-class f32(Float, digits=24, exp=8): ...
-
-
-class f64(Float, digits=53, exp=11): ...
+class f64(floating, digits=53, exp=11): ...
 
 
 # smallest first, promote takes the first that fits
-DTYPES: tuple[type[DType], ...] = (bool_, i32, i64, f16, bf16, f32, f64)
+DTYPES: tuple[type[DType], ...] = (bool, i32, i64, f16, bf16, f32, f64)
 
 
-def fits(a: type[DType], b: type[DType]) -> bool:
+def require_dtype(dtype: type[object]) -> None:
+    """Also catches the builtin: `x.astype(bool)`."""
+    if dtype not in DTYPES:
+        hint = ", use ax.bool" if dtype is builtins.bool else ""
+        raise TypeError(f"{dtype.__name__} is not a dtype{hint}")
+
+
+def fits(a: type[DType], b: type[DType]) -> builtins.bool:
     """Can b hold every value of a?"""
-    if a is bool_:
+    if a is bool:
         return True
     return a.kind == b.kind and a.digits <= b.digits and a.exp <= b.exp
 
@@ -83,10 +88,10 @@ def promote(a: type[DType], b: type[DType], op: str = "and") -> type[DType]:
     raise TypeError(f"{a.name} {op} {b.name}: use .astype({to.name}) on {whole.name}")
 
 
-def promote_scalar(a: type[DType], number: bool | int | float) -> type[DType]:
-    """f16 + 1.0 -> f16, bool_ + 1 -> i64, bool_ + 1.0 -> f32, i64 + 1.5 -> error"""
+def promote_scalar(a: type[DType], number: builtins.bool | int | float) -> type[DType]:
+    """f16 + 1.0 -> f16, bool + 1 -> i64, bool + 1.0 -> f32, i64 + 1.5 -> error"""
     # bool first, it is a subclass of int
-    b = bool_ if isinstance(number, bool) else i64 if isinstance(number, int) else f32
+    b = bool if isinstance(number, builtins.bool) else i64 if isinstance(number, int) else f32
     if b.kind <= a.kind:
         return a
     return promote(a, b)

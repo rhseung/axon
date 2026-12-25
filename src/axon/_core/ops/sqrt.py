@@ -2,13 +2,13 @@
 # L = loss(y), g = ∂L/∂y
 # ∂L/∂x = g / (2 * y)
 
-from axon._core.dtype import Float, require_float
+from axon._core.dtype import floating, require_float
 from axon._core.op import Op
 from axon._core.spec import Spec
 from axon._core.tensor import Tensor
 
 
-class Sqrt[F: Float, *S](Op[Tensor[F, *S], Tensor[F, *S]]):
+class Sqrt[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S]]):
     y: Tensor[F, *S]
 
     def forward(self, x: Tensor[F, *S], /) -> Tensor[F, *S]:

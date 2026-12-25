@@ -87,7 +87,7 @@ i / i  # f32
 i.astype(f32) + x  # i64 + f32 는 오류
 ```
 
-- **목록.** `bool_ i32 i64 f16 bf16 f32 f64`. 타입 자리에 쓰려고 dtype 은 클래스예요.
+- **목록.** `bool i32 i64 f16 bf16 f32 f64`. 묶음은 `integer`(정수), `floating`(실수). 내장 `bool` 을 가리지 않게 `ax.bool` 로 써요. 타입 자리에 쓰려고 dtype 은 클래스예요.
 - **항상 명시해요.** 백엔드 기본값(NumPy f64, MLX f32)이 끼어들지 않게요.
 - **승격은 둘 다 담는 가장 작은 dtype 이에요.** 최소 상계라서 섞는 순서와 상관없어요. 그래서 `f16 + bf16` 은 `f32` 이고, 정수와 실수는 만나는 곳이 없어 오류예요.
 - **Metal 에서 `f64` 는 오류예요.** 몰래 CPU 로 돌리지 않아요.
@@ -243,7 +243,7 @@ ax.load("ckpt.safetensors", model=model, opt=opt)
 
 | import | 이름 |
 | --- | --- |
-| `axon` | `Tensor`, `Fn`, `Shape`, `DType`, `Bool`, `Int`, `Float` 과 dtype, `grad`, `value_and_grad`, `seed`, `save`, `load` |
+| `axon` | `Tensor`, `Fn`, `Shape`, `DType`, `integer`, `floating` 과 dtype, `grad`, `value_and_grad`, `seed`, `save`, `load` |
 | `axon.net` | 레이어, 활성화, 손실, `net.init` |
 | `axon.optim` | `SGD`, `Adam`, `AdamW`, `optim.sched` |
 | `axon.data` | `Loader` |

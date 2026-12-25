@@ -5,13 +5,13 @@
 
 from typing import cast
 
-from axon._core.dtype import Float, Kind, f32
+from axon._core.dtype import Kind, f32, floating
 from axon._core.op import Op
 from axon._core.spec import Spec
 from axon._core.tensor import Tensor
 
 
-class Div[F: Float, *S](Op[Tensor[F, *S], Tensor[F, *S], Tensor[F, *S]]):
+class Div[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S], Tensor[F, *S]]):
     b: Tensor[F, *S]
     y: Tensor[F, *S]
 

@@ -4,14 +4,14 @@
 # ∂L/∂a = g @ b.T
 # ∂L/∂b = a.T @ g
 
-from axon._core.dtype import Float, require_float
+from axon._core.dtype import floating, require_float
 from axon._core.op import Op
 from axon._core.shape import Shape, ShapeError, broadcast
 from axon._core.spec import Spec
 from axon._core.tensor import Tensor
 
 
-class MatMul[F: Float, *B, M, K, N](
+class MatMul[F: floating, *B, M, K, N](
     Op[Tensor[F, *B, M, K], Tensor[F, *B, K, N], Tensor[F, *B, M, N]]
 ):
     a: Tensor[F, *B, M, K]

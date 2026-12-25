@@ -7,7 +7,8 @@ from typing import TypeVar, cast
 
 from axon._core.aligned import aligned
 from axon._core.binding import Binding
-from axon._core.dtype import DType, bool_, f64
+from axon._core.dtype import DType, f64
+from axon._core.dtype import bool as bool_
 from axon._core.shape import Shape, ShapeError, broadcast
 from axon._core.tensor import Tensor
 from axon.tools.engine.names import Names, Params, is_dtype, positional

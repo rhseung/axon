@@ -15,10 +15,10 @@ CORE = Path(__file__).parents[1] / "src/axon/_core"
 # Op -> dunder, symbol, dtypes of `D`, int {symbol} int
 OPERATORS = {
     "Add": ("add", "+", "DType", "i64"),
-    "Sub": ("sub", "-", "Num", "i64"),
+    "Sub": ("sub", "-", "number", "i64"),
     "Mul": ("mul", "*", "DType", "i64"),
-    "Div": ("truediv", "/", "Float", "f32"),
-    "Pow": ("pow", "**", "Float", None),
+    "Div": ("truediv", "/", "floating", "f32"),
+    "Pow": ("pow", "**", "floating", None),
 }
 COMPARISONS = {
     "Eq": ("eq", "=="),
@@ -35,8 +35,8 @@ INTERNAL = {"CrossEntropy", "ScatterAdd"}  # only a slot
 REDUCTIONS = {
     "Sum": [("bool_", "i64"), ("D: DType", "D")],
     "Max": [("D: DType", "D")],
-    "Mean": [("D: Float", "D"), ("D: Int | bool_", "f32")],
-    "Var": [("D: Float", "D")],
+    "Mean": [("D: floating", "D"), ("D: integer | bool_", "f32")],
+    "Var": [("D: floating", "D")],
 }
 
 # {name} is add or radd
@@ -48,13 +48,13 @@ MASK_NUMBER = """
 """
 INT_NUMBER = """
     @overload
-    def __{name}__[I: Int | bool_](self: Tensor[I, *S], other: int, /) -> Tensor[f32, *S]: ...
+    def __{name}__[I: integer | bool_](self: Tensor[I, *S], other: int, /) -> Tensor[f32, *S]: ...
     @overload
     def __{name}__(self: Tensor[bool_, *S], other: float, /) -> Tensor[f32, *S]: ...
 """
 INT_INT = """
     @overload
-    def __{name}__[I: Int | bool_, J: Int | bool_, *R, *O](self: Tensor[I, *S], other: Tensor[J, *R], /) -> Tensor[f32, *O]: ...
+    def __{name}__[I: integer | bool_, J: integer | bool_, *R, *O](self: Tensor[I, *S], other: Tensor[J, *R], /) -> Tensor[f32, *O]: ...
 """  # noqa: E501
 
 OPERATOR = """
@@ -93,7 +93,7 @@ COMPARISON = """
     @overload  # other shapes: *O is unknown to ty, ax check knows it
     def __{name}__[D: DType, *R, *O](self: Tensor[D, *S], other: Tensor[D, *R] | Tensor[bool_, *R], /) -> Tensor[bool_, *O]: ...
     @overload
-    def __{name}__[D: Num, *R, *O](self: Tensor[bool_, *S], other: Tensor[D, *R], /) -> Tensor[bool_, *O]: ...
+    def __{name}__[D: number, *R, *O](self: Tensor[bool_, *S], other: Tensor[D, *R], /) -> Tensor[bool_, *O]: ...
     def __{name}__[D: DType, *R, *O]({ignore}
         self, other: Tensor[D, *R] | float, /) -> Tensor[bool_, *O]:
         lifted = self._lift(other)
@@ -104,12 +104,12 @@ COMPARISON = """
 EQUALITY = {"eq", "ne"}  # Python answers False or True instead of an error
 
 SIGN = """
-    def __{name}__[N: Num](self: Tensor[N, *S]) -> Tensor[N, *S]:
+    def __{name}__[N: number](self: Tensor[N, *S]) -> Tensor[N, *S]:
         return {slot}.op()(self)
 """
 
 UNARY = """
-    def {slot}[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
+    def {slot}[F: floating](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return {slot}.op()(self)
 """
 
@@ -171,11 +171,11 @@ def detach[DT: DType, B](x: Tensor[DT, B]) -> None:
     "MatMul": (
         """
     @overload  # x @ W
-    def __matmul__[F: Float, *B, M, K, N](self: Tensor[F, *B, M, K], other: Tensor[F, K, N], /) -> Tensor[F, *B, M, N]: ...
+    def __matmul__[F: floating, *B, M, K, N](self: Tensor[F, *B, M, K], other: Tensor[F, K, N], /) -> Tensor[F, *B, M, N]: ...
     @overload
-    def __matmul__[F: Float, *B, M, K, N](self: Tensor[F, *B, M, K], other: Tensor[F, *B, K, N], /) -> Tensor[F, *B, M, N]: ...
+    def __matmul__[F: floating, *B, M, K, N](self: Tensor[F, *B, M, K], other: Tensor[F, *B, K, N], /) -> Tensor[F, *B, M, N]: ...
     @overload  # other shapes: *O is unknown to ty, ax check knows it
-    def __matmul__[F: Float, *R, *O](self: Tensor[F, *S], other: Tensor[F, *R], /) -> Tensor[F, *O]: ...
+    def __matmul__[F: floating, *R, *O](self: Tensor[F, *S], other: Tensor[F, *R], /) -> Tensor[F, *O]: ...
     def __matmul__[D: DType, *R, *O](self, other: Tensor[D, *R], /) -> Tensor[D, *O]:
         return matmul.op()(self, other) if isinstance(other, Tensor) else NotImplemented
 
@@ -183,7 +183,7 @@ def detach[DT: DType, B](x: Tensor[DT, B]) -> None:
         raise TypeError("Tensor is immutable")
 """,  # noqa: E501
         """
-def matmul[F: Float, B, T, K, N, M](
+def matmul[F: floating, B, T, K, N, M](
     x: Tensor[F, B, K], w: Tensor[F, K, N], q: Tensor[F, B, N, T, K], k: Tensor[F, B, N, K, M]
 ) -> None:
     assert_type(x @ w, Tensor[F, B, N])
@@ -203,11 +203,11 @@ def reshape[DT: DType, B, K, *S](x: Tensor[DT, *S, B, K]) -> Tensor[DT, *S, K, B
     ),
     "Softmax": (
         """
-    def softmax[F: Float](self: Tensor[F, *S], axis: int | TypeVar) -> Tensor[F, *S]:
+    def softmax[F: floating](self: Tensor[F, *S], axis: int | TypeVar) -> Tensor[F, *S]:
         return softmax.op(axis)(self)
 """,
         """
-def softmax[F: Float, B, K](x: Tensor[F, B, K]) -> None:
+def softmax[F: floating, B, K](x: Tensor[F, B, K]) -> None:
     assert_type(x.softmax(K), Tensor[F, B, K])
 """,
     ),
@@ -290,12 +290,12 @@ def {slot}[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_,
 """
 
 SIGN_PROBE = """
-def {slot}[N: Num, B](x: Tensor[N, B]) -> None:
+def {slot}[N: number, B](x: Tensor[N, B]) -> None:
     assert_type({symbol}x, Tensor[N, B])
 """
 
 UNARY_PROBE = """
-def {slot}[F: Float, B](x: Tensor[F, B]) -> None:
+def {slot}[F: floating, B](x: Tensor[F, B]) -> None:
     assert_type(x.{slot}(), Tensor[F, B])
 """
 
@@ -326,7 +326,7 @@ def replace_region(text: str, region: str, body: str) -> str:
 
 def operator(slot: str, name: str, symbol: str, bound: str, whole: str | None) -> str:
     names = {"slot": slot, "name": name, "symbol": symbol, "bound": bound}
-    names["other"] = "Num" if bound == "DType" else bound
+    names["other"] = "number" if bound == "DType" else bound
     if whole is None:  # a single __rpow__, so no overloads
         numbers = ints = reflected = ""
         names |= {"all": bound, "me": ": Tensor[D, *S]"}
@@ -393,7 +393,8 @@ def generate(ops: dict[str, str]) -> dict[Path, str]:
         f"from axon._core import tensor\n{imports}\n{binds}",
         CORE / "_probes.py": '"""Generated by scripts/gen_prims.py. Only ty reads this."""\n\n'
         "from typing import assert_type\n\n"
-        "from axon._core.dtype import DType, Float, Int, Num, bool_, f32, i64\n"
+        "from axon._core.dtype import DType, f32, floating, i64, integer, number\n"
+        "from axon._core.dtype import bool as bool_\n"
         f"from axon._core.tensor import Tensor\n{probes}",
     }
 

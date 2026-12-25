@@ -3,7 +3,7 @@ import pytest
 from helpers import make
 
 import axon as ax
-from axon import DType, Tensor, bf16, bool_, f16, f32, f64, i32, i64
+from axon import DType, Tensor, bf16, f16, f32, f64, i32, i64
 from axon._core.backend import Backend
 from axon._core.ops.add import Add
 from axon._core.shape import Axis, ShapeError
@@ -46,9 +46,9 @@ def test_same_size_with_another_name(backend: Backend) -> None:
         (f32, f32, f32),
         (f16, bf16, f32),
         (i32, i64, i64),
-        (bool_, bf16, bf16),
-        (bool_, i32, i32),
-        (bool_, bool_, bool_),
+        (ax.bool, bf16, bf16),
+        (ax.bool, i32, i32),
+        (ax.bool, ax.bool, ax.bool),
     ],
 )
 def test_dtype(backend: Backend, a: type[DType], b: type[DType], expected: type[DType]) -> None:
@@ -58,7 +58,7 @@ def test_dtype(backend: Backend, a: type[DType], b: type[DType], expected: type[
     ):
         assert y.dtype is expected
         assert backend.dtype_of(y._data) is expected  # the data too, not only the label
-        assert y.to_list() == ([True, True] if expected is bool_ else [2, 1])
+        assert y.to_list() == ([True, True] if expected is ax.bool else [2, 1])
 
 
 def test_adds_after_promotion(backend: Backend) -> None:
@@ -74,7 +74,7 @@ def test_integers_and_floats_do_not_mix(backend: Backend) -> None:
 
 @pytest.mark.parametrize(
     ("dtype", "number", "expected"),
-    [(f32, 1, f32), (bf16, 0.5, bf16), (i32, 1, i32), (bool_, 1, i64), (bool_, 1.5, f32)],
+    [(f32, 1, f32), (bf16, 0.5, bf16), (i32, 1, i32), (ax.bool, 1, i64), (ax.bool, 1.5, f32)],
 )
 def test_python_number(
     backend: Backend, dtype: type[DType], number: float, expected: type[DType]
