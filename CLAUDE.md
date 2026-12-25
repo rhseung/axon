@@ -36,7 +36,7 @@
 - 타입 검사는 ty (mypy, pyright 아님). `invalid-type-form` 만 꺼요.
 - `ax check` 는 `ty check` 를 돌리고 축 계산 자리(`4 * C`, `C // N`)의 ty 오류만 걸러낸 뒤 shape 검사를 더해요 (CI 필수). `ty check` 를 따로 돌리지 않아요.
 - 에디터는 ty 확장을 그대로 쓰고 `ty.path` 를 `ax-ty` 로 맞춰요. `ax server` 가 ty server 앞에 서서 Tensor 의 inlay hint·hover 를 실제 shape 로 바꾸고, 나머지는 ty 답 그대로예요. axon 과 항상 같이 설치돼요.
-- **지금은 (구현 순서 3단계 "shape 추론 엔진" 전까지)** `ax check` 는 빈 껍데기이고 `ax-ty` 도 없어요. 그동안 CI 와 손 검사는 `uv run ty check` 를 그대로 쓰고, 에디터도 ty 확장을 `ty.path` 없이 써요. 축 계산 자리의 ty 오류는 그 줄에 `# ty: ignore[unsupported-operator]` 로 그 코드만 막아 두고, 3단계에서 `ax check` 로 바꿀 때 한꺼번에 지워요.
+- **지금은** `ax-ty` 가 아직 없어서 에디터는 ty 확장을 `ty.path` 없이 써요. 축 계산 자리에 ty 오류가 보여도 `# ty: ignore` 를 달지 않아요 (`ax check` 는 통과해요).
 
 ## 코드 규칙
 

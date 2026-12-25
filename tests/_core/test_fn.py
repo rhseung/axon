@@ -34,7 +34,7 @@ class Pointwise(ax.Fn):
         return x
 
 
-class Heads[C, N, K = C // N](ax.Fn):  # ty: ignore[unsupported-operator]
+class Heads[C, N, K = C // N](ax.Fn):
     def __init__(self, *, layers: int = 1) -> None:
         self.sizes = (C, N, K)
         self.layers = layers
@@ -64,7 +64,7 @@ def test_derived_axis() -> None:
 
 
 def test_derived_axis_must_divide() -> None:
-    class Scaled[C, F = 2 * C // 3](ax.Fn): ...  # ty: ignore[unsupported-operator]
+    class Scaled[C, F = 2 * C // 3](ax.Fn): ...
 
     assert Scaled[6].__name__ == "Scaled[C=6, F=4]"
     with pytest.raises(ShapeError, match=r"F 축.*8 은\(는\) 3 .*C=4"):
@@ -85,7 +85,7 @@ def test_wrong_sizes() -> None:
 
 
 def test_axes_pass_down_and_through_inheritance() -> None:
-    class Outer[C, F = 4 * C](ax.Fn):  # ty: ignore[unsupported-operator]
+    class Outer[C, F = 4 * C](ax.Fn):
         def __init__(self) -> None:
             self.inner = Same[F]()
 
@@ -189,7 +189,7 @@ def test_default_makes_another_axis_of_the_same_size() -> None:
 def test_floor_division_in_the_body() -> None:
     class Half(ax.Fn):
         def forward[T](self, x: Tensor[f32, T]) -> Tensor[f32, T]:
-            self.half = T // 2  # ty: ignore[unsupported-operator]
+            self.half = T // 2
             return x
 
     model = Half()
