@@ -1,6 +1,6 @@
 # axon 설계 문서
 
-> 이 파일이 설계의 기준이에요. 구현하면서 새로 정한 건 코드와 같은 커밋으로 여기에 적어요. (claude.ai 의 같은 문서는 2026-12-23 에 옮겨 온 사본이에요.)
+> 공개 API 모양, 구현 순서, 코드만 봐서는 이유를 알 수 없는 큰 결정만 적어요. 이게 바뀔 때만 코드와 같은 커밋으로 고쳐요. (claude.ai 의 같은 문서는 2026-12-23 에 옮겨 온 사본이에요.)
 
 axon 은 밑바닥부터 만드는 Python 딥러닝 프레임워크예요. 목표는 자동미분, Tensor, shape 검사, optimizer 를 직접 만들면서 프레임워크 속을 깊이 이해하고, 그 위에서 여러 아키텍처를 손으로 구현하는 거예요. 이 문서는 지금 확정된 설계만 담아요. 아직 안 정한 것은 맨 아래 "열린 항목"에만 있어요. 정리 전 문서는 프로젝트 파일 `design-doc-archive/설계문서-rev181-정리전.docx` 에 그대로 남겨 뒀어요.
 
@@ -637,10 +637,6 @@ uv run pytest               # 백엔드 매개변수 테스트, gradcheck, hypot
 - **ax 출력.** ruff 형식(`file:line:col: SHP003 메시지`)이고, 줄 단위로 `# ax: ignore[SHP003]` 로 꺼요. 설정은 pyproject 의 `[tool.ax.check]`.
 - **백엔드.** 계산은 Array API 표준(`backend.xp`) 한 벌로 하고, 백엔드 파일에는 표준 밖 차이(dtype 대응, 난수, `out=` 제자리 쓰기, Metal f64 오류)만 둬요. NumPy 가 기준이고 MLX(Metal), CuPy(CUDA) 순서로 붙여요.
   - dtype 은 이름 문자열(`"f32"`)로만 주고받아요. 결과 dtype 은 `dtype.py` 가 정하고, `backend.cast(x, dtype)` 가 그 dtype 의 배열로 맞춰요 (argmax 는 NumPy i64, MLX uint32).
-  - 배열 타입은 `Array` Protocol 이에요. `shape`, `ndim`, `dtype`, `__array_namespace__`, 인덱싱만 있고 연산자는 없어요. 계산은 `xp` 함수로만 해요.
-  - `xp` 의 타입은 `Namespace` Protocol 이에요. 연산이 쓰는 표준 함수만 적고, 새 함수를 쓰게 되면 한 줄 더해요. numpy 와 mlx.core 모듈이 그대로 맞는지 ty 가 봐요.
-  - `xp` 의 리덕션은 `keepdims=True` 로만 불러요. 없으면 NumPy 가 배열 대신 스칼라를 줘요. 축을 없애려면 `xp.squeeze` 를 써요.
-  - `Any` 는 쓰지 않아요. ruff `TID251` 이 `typing.Any` import 를, ty `missing-type-argument` 가 인자 없는 `Tensor` 를 막아요.
   - 백엔드 이름 타입 `BackendName` 은 바탕 클래스가 아니라 `_load.py` 에 있어요. 바탕 클래스는 자기 하위 클래스를 몰라야 해서예요.
   - MLX 의 지연 계산은 `backend.compute(*arrays)` 로 끝내요 (NumPy 는 아무 일도 안 해요).
   - 합은 `xp.sum` 대신 `backend.sum` 이에요. bf16 은 256 + 1 = 256 이라 NumPy 에서 1 을 1000번 더하면 256 이 나와요. 16비트 실수는 f32 로 더하고 마지막에 반올림해요.
