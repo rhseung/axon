@@ -349,7 +349,7 @@ class Exp[*S](Op[Tensor[f32, *S], Tensor[f32, *S]]):
 ```
 
 - Tensor 와 Op 는 서로를 써서 바로 import 하면 원이 돼요. tensor.py 에는 연산마다 빈 칸(`add = Primitive()`)만 두고, `ops/__init__.py` 가 `tensor.add.op = Add` 로 끼워요.
-- `scripts/gen_prims.py` 가 Op 를 읽어 연산 칸, Tensor 메서드, 축 이름 broadcasting 오버로드, 타입 검사용 probe(`_core/_probes.py`)를 생성해요. 생성 영역은 손으로 고치지 않아요.
+- `scripts/gen_prims.py` 가 Op 를 읽어 연산 칸, Tensor 메서드, 축 이름 broadcasting 오버로드, 타입 검사용 probe(`_core/_probes.py`), 칸에 끼우는 `ops/__init__.py` 를 생성해요. 생성 영역은 `# <gen_prims: 이름>` 사이이고, 손으로 고치지 않아요.
 - backward 를 쓰지 않은 Op 는 합성 연산이에요. 엔진이 안쪽 연산을 따라 미분해요 (mean, var, softmax).
 - 출력 dtype 이 bool 이나 정수인 연산은 엔진이 자동으로 상수로 다뤄요. 따로 표시하지 않아요.
 - backward 도 Tensor 연산으로 써요. 그래야 2계 미분이 그대로 돼요.
@@ -690,9 +690,9 @@ examples/
 날짜 없이 순서만이에요. 본문은 단계마다 같이 써요.
 
 1. **Tensor, dtype, 축 코어.** dtype 표와 승격, NumPy 백엔드, `Axis` 와 `Shape`, Tensor 감싸기, 연산자, 이름으로 축 맞추기.
-2. **Fn 호출과 Add.** 축 크기 묶기(호출 축의 기본값 `S = T` 포함), 입력·출력 검사, 이름 없는 축에 이름 붙이기. 프리미티브는 `Add` 하나.
+2. **Fn 호출과 Add.** 축 크기 묶기(호출 축의 기본값 `S = T` 포함), 입력·출력 검사, 이름 없는 축에 이름 붙이기. 프리미티브는 `Add` 하나. 다른 연산을 쓰기 전에 `gen_prims.py` 를 먼저 만들어 `Add` 부터 생성해요.
 3. **shape 추론 엔진 (최소판).** AST 를 따라가는 정적 추론, ty 앞에 서는 `ax server` 와 `ax-ty`, ty 결과를 거르는 `ax check`. `a + b` 와 Fn 경계만 (축 기본값 `S = T`, `K = C // N` 읽기 포함). 축 규칙은 실행할 때와 같은 `shape.py` 를 써요. ty 버전을 고정하고, 실제 VS Code 창에서 `ty.path` 로 붙여 확인해요. 이 뒤로는 프리미티브를 하나 쓸 때마다 추론 규칙도 같이 써요.
-4. **1단계 프리미티브 본문.** sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward 와 `gen_prims.py`. 지금 `+` 의 오버로드는 dtype 이 같고 앞 축이 하나 빠진 경우까지만 손으로 썼어요. bool 이나 다른 비트 수와 섞기, 축이 둘 이상 빠진 경우, `One` 은 실행은 되지만 ty 가 오류를 내니 여기서 생성해요. bool 텐서 + Python 숫자도 결과 dtype 이 ty 에는 `bool_` 로 보여요.
+4. **1단계 프리미티브 본문.** sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward. 지금 생성하는 오버로드는 dtype 이 같고 앞 축이 하나 빠진 경우까지예요. bool 이나 다른 비트 수와 섞기, 축이 둘 이상 빠진 경우, `One` 은 실행은 되지만 ty 가 오류를 내니 여기서 `gen_prims.py` 에 더해요. bool 텐서 + Python 숫자도 결과 dtype 이 ty 에는 `bool_` 로 보여요.
 5. **자동미분 엔진.** 노드 기록, 위상 정렬, broadcast 축 합치기, 승격된 입력의 기울기를 원래 dtype 으로 되돌리기, `grad`, `value_and_grad`, `check_grad`.
 6. **Fn 나머지.** 파라미터 트리, `update`, `train()`, `copy`, 트리 `print`, `inspect`.
 7. **net 과 init.** Linear(안에 Affine), ReLU, Dropout, CrossEntropy, Identity 와 He, Xavier, Normal, Zeros, Ones, Orthogonal.

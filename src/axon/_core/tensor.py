@@ -30,7 +30,9 @@ from axon._core.shape import Shape
 
 type Values = Sequence[float | Values]
 
+# <gen_prims: slots>
 add = Primitive()
+# </gen_prims: slots>
 
 
 class Tensor[DT: DType, *S]:
@@ -91,6 +93,7 @@ class Tensor[DT: DType, *S]:
             raise ValueError(f"원소가 하나일 때만 참·거짓을 알 수 있어요: {self._title()}")
         return bool(self.item())
 
+    # <gen_prims: operators>
     @overload
     def __add__(self, other: Tensor[DT, *S] | float, /) -> Tensor[DT, *S]: ...
     @overload  # (B, K) + (K,)
@@ -107,6 +110,8 @@ class Tensor[DT: DType, *S]:
 
     def __iadd__(self, other: Never, /) -> Never:  # else Python runs x = x + y
         raise TypeError("Tensor is immutable")
+
+    # </gen_prims: operators>
 
     def _lift[D: DType, *A](
         self, other: Tensor[D, *A] | float
