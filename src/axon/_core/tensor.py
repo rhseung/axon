@@ -17,6 +17,7 @@
 연산자는 `+` 만 있어요. 나머지는 아직 구현 전이에요.
 """
 
+from types import NotImplementedType
 from typing import Any, ClassVar, Never, overload
 
 import numpy as np
@@ -95,18 +96,18 @@ class Tensor[DT: DType, *S]:
     @overload  # 왼쪽에 앞 축이 없어요: (K,) + (B, K)
     def __add__[A, *R](self: Tensor[DT, *R], other: Tensor[DT, A, *R], /) -> Tensor[DT, A, *R]: ...
     def __add__(self, other: Any, /) -> Any:
-        other = self._lift(other)
-        return other if other is NotImplemented else add(self, other)
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else add(self, lifted)
 
     def __radd__(self, other: float, /) -> Tensor[DT, *S]:
-        other: Any = self._lift(other)
-        return other if other is NotImplemented else add(other, self)
+        lifted = self._lift(other)
+        return NotImplemented if isinstance(lifted, NotImplementedType) else add(lifted, self)
 
     def __iadd__(self, other: Never, /) -> Never:
         # 없으면 파이썬이 x = x + y 로 바꿔 읽어서, 제자리에서 바뀐 것처럼 보여요
         raise TypeError("텐서는 바뀌지 않아요. x += y 대신 x = x + y 로 쓰세요")
 
-    def _lift(self, other: object) -> Any:
+    def _lift(self, other: object) -> Tensor[Any, *tuple[Any, ...]] | NotImplementedType:
         """연산자의 상대를 Tensor 로 맞춰요. Tensor 도 Python 숫자도 아니면 NotImplemented."""
         if isinstance(other, Tensor):
             return other
