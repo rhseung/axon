@@ -2,5 +2,7 @@
 
 from axon._core import tensor
 from axon._core.ops.add import Add
+from axon._core.ops.mul import Mul
 
 tensor.add.op = Add
+tensor.mul.op = Mul

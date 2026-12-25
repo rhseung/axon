@@ -1,9 +1,20 @@
-"""Mul: 원소별 곱셈. y = a · b
+"""Mul: y = a · b, ga = g · b, gb = g · a"""
 
-- 부르는 법: operator `a * b`
-- shape: add 와 같아요
-- 미분: ga = g · b, gb = g · a (a, b 를 저장)
-- 단계: 1단계 (MNIST)
+from axon._core.dtype import DType
+from axon._core.op import Op
+from axon._core.spec import Spec
+from axon._core.tensor import Tensor
 
-아직 구현 전이에요. forward / backward 는 같이 써요.
-"""
+
+class Mul[DT: DType, *S](Op[Tensor[DT, *S], Tensor[DT, *S], Tensor[DT, *S]]):
+    a: Tensor[DT, *S]
+    b: Tensor[DT, *S]
+
+    def forward(self, a: Tensor[DT, *S], b: Tensor[DT, *S], /) -> Tensor[DT, *S]:
+        self.a, self.b = a, b
+        out = Spec.of(a, b)
+        x, y = out.cast(a, b)
+        return out.wrap(out.xp.multiply(x, y))
+
+    def backward(self, g: Tensor[DT, *S], /) -> tuple[Tensor[DT, *S], Tensor[DT, *S]]:
+        return g * self.b, g * self.a

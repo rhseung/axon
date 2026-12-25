@@ -12,3 +12,11 @@ def add[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K]) -> None:
     assert_type(1 + x, Tensor[DT, B, K])
     assert_type(x + b, Tensor[DT, B, K])
     assert_type(b + x, Tensor[DT, B, K])
+
+
+def mul[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K]) -> None:
+    assert_type(x * x, Tensor[DT, B, K])
+    assert_type(x * 1, Tensor[DT, B, K])
+    assert_type(1 * x, Tensor[DT, B, K])
+    assert_type(x * b, Tensor[DT, B, K])
+    assert_type(b * x, Tensor[DT, B, K])
