@@ -6,12 +6,14 @@ from pathlib import Path
 from typing import NamedTuple
 
 from axon.tools.checked import Checked
-from axon.tools.engine import Known, Project, Source, Span
+from axon.tools.engine import Known, Project, Source, Span, axis_rules
 from axon.tools.rpc import Message
 
 ERROR = 1  # DiagnosticSeverity
 TYPE = 1  # InlayHintKind
 TYPE_BLOCK = re.compile(r"```python\n.*?\n```", re.DOTALL)
+UNKNOWN = "```python\nUnknown\n```"
+AXIS = re.compile(r"```python\n(\w+)@\w+")  # how ty shows an axis: `C@Linear (covariant)`
 
 
 class Request(NamedTuple):
@@ -184,10 +186,13 @@ class Proxy:
         if (checked := self.check(request.project, request.path)) is None:
             return items
         known = {_place(self.range(checked.source, k.span)["end"]): k for k in checked.report.known}
+        broken = {p.span.end_line - 1 for p in checked.report.problems}
         out = []
         for item in items:
             match item:
                 case {"kind": int(kind), "position": at, "label": label} if kind == TYPE:
+                    if _text(label) == ": Unknown" and (place := _place(at)) and place[0] in broken:
+                        continue  # the error says more
                     if k := known.get(_place(at)):
                         edit = {"range": {"start": at, "end": at}, "newText": f": {k.label}"}
                         edits = [edit] if k.is_hint else []
@@ -196,20 +201,49 @@ class Proxy:
         return out
 
     def hover(self, request: Request, result: object) -> object:
-        checked = self.check(request.project, request.path)
-        match result:
-            case {
-                "contents": {"value": str(text)},
-                "range": {"start": {"line": int(line), "character": int(col)}},
-            } if checked:
-                at = line + 1, checked.source.byte_column(line + 1, col, self.encoding)
-                for k in checked.report.known:
-                    if k.span[:2] == at:
-                        # ty's first block is the type, docs may follow
-                        rest = TYPE_BLOCK.sub("", text, count=1)
-                        text = f"```python\n{k.label}\n```{rest}"
-                        return {**result, "contents": {"kind": "markdown", "value": text}}
-        return result
+        """Our blocks first, then what ty said. Only ty's type of a tensor is replaced."""
+        if (checked := self.check(request.project, request.path)) is None:
+            return result
+        source, report = checked.source, checked.report
+        match result, request.params:
+            case {"contents": {"value": str(text)}, "range": {"start": start}}, _:
+                pass
+            case None, {"position": start}:  # ty knows nothing here
+                text = ""
+            case _:
+                return result
+        if (place := _place(start)) is None:
+            return result
+        line = place[0] + 1
+        at = line, source.byte_column(line, place[1], self.encoding)
+        rules = axis_rules(source, line)
+
+        blocks, span = [], None
+        for k in report.known:
+            if k.span[:2] == at and text:
+                name = source.lines[line - 1].encode()[k.span.col : k.span.end_col].decode()
+                axes = re.findall(r"\w+", k.label)[1:]
+                derived = [f"{axis} = {rules[axis]}" for axis in axes if axis in rules]
+                blocks = ["\n".join(dict.fromkeys([f"{name}: {k.label}", *derived]))]
+        if blocks:
+            text = TYPE_BLOCK.sub("", text, count=1).strip().removeprefix("---").strip()
+        elif (axis := AXIS.match(text)) and axis[1] in rules:
+            blocks = [f"{axis[1]} = {rules[axis[1]]}"]
+        for o in report.operations:
+            # a wrong one shows on its operands too
+            if o.span.covers(*at) or (o.is_wrong and o.whole.covers(*at)):
+                blocks.append(o.drawing)
+                span = o.span
+        if not blocks:
+            return result
+        if text == UNKNOWN:
+            text = ""
+        parts = [f"```python\n{block}\n```" for block in blocks]
+        value = "\n---\n".join(["\n".join(parts), *([text] if text else [])])
+        contents = {"kind": "markdown", "value": value}
+        if isinstance(result, dict):
+            return {**result, "contents": contents}
+        return {"contents": contents, "range": self.range(source, span)} if span else result
 
     # Shapes
 
@@ -245,6 +279,11 @@ def _place(position: object) -> tuple[int, int] | None:
         case {"line": int(line), "character": int(col)}:
             return line, col
     return None
+
+
+def _text(label: object) -> str:
+    parts = label if isinstance(label, list) else [{"value": label}]
+    return "".join(str(p["value"]) for p in parts if isinstance(p, dict))
 
 
 def _relabel(label: object, known: Known) -> list[object]:

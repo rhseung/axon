@@ -7,9 +7,11 @@ from typing import TypeVar
 
 from axon._core.binding import Binding
 from axon._core.dtype import f64
-from axon._core.shape import ShapeError
+from axon._core.shape import Shape, ShapeError
 from axon._core.tensor import Tensor
+from axon.tools.engine.aligned import aligned
 from axon.tools.engine.names import Names, Params, is_dtype, positional
+from axon.tools.engine.report import Operation
 from axon.tools.engine.source import Span, type_params
 from axon.tools.engine.symbols import AnyTensor, Count, Star, Var, has_star, is_dtype_var, stand_in
 from axon.tools.engine.values import Class, Env, Function, Many, Object, Value, join
@@ -29,6 +31,20 @@ COMPARE: dict[type[ast.cmpop], Callable[..., object]] = {
     ast.LtE: operator.le,
     ast.Gt: operator.gt,
     ast.GtE: operator.ge,
+}
+SIGNS: dict[type[ast.operator | ast.cmpop], str] = {
+    ast.Add: "+",
+    ast.Sub: "-",
+    ast.Mult: "*",
+    ast.Div: "/",
+    ast.Pow: "**",
+    ast.MatMult: "@",
+    ast.Eq: "==",
+    ast.NotEq: "!=",
+    ast.Lt: "<",
+    ast.LtE: "<=",
+    ast.Gt: ">",
+    ast.GtE: ">=",
 }
 NEW_SIZES = {"concat", "split"}  # sizes of 1 add up to a wrong size
 
@@ -83,13 +99,17 @@ class Expressions(Names):
                 a, b = self.value(node.left), self.value(node.right)
                 if isinstance(a, Tensor) or isinstance(b, Tensor):
                     f = BINARY.get(type(node.op))
-                    return self.apply(node, f, a, b) if f else None
+                    out = self.apply(node, f, a, b) if f else None
+                    self.draw(node, node.op, (node.left, a), (node.right, b), out)
+                    return out
                 return _math(node.op, a, b)
             case ast.Compare(ops=[op], comparators=[right]):
                 a, b = self.value(node.left), self.value(right)
                 f = COMPARE.get(type(op))
                 is_tensor = isinstance(a, Tensor) or isinstance(b, Tensor)
-                return self.apply(node, f, a, b) if f and is_tensor else None
+                out = self.apply(node, f, a, b) if f and is_tensor else None
+                self.draw(node, op, (node.left, a), (right, b), out)
+                return out
             case ast.UnaryOp(op=ast.USub()):
                 x = self.value(node.operand)
                 if isinstance(x, Tensor):
@@ -143,7 +163,9 @@ class Expressions(Names):
         if isinstance(node.func, ast.Attribute):
             base = self.value(node.func.value)
             if isinstance(base, Tensor):
-                return self.method(node, base, node.func.attr, args, kwargs) if is_plain else None
+                out = self.method(node, base, node.func.attr, args, kwargs) if is_plain else None
+                self.flow(node, [base, *args, *kwargs.values()], out)
+                return out
             f = self.attribute(base, node.func.attr)
         else:
             f = self.value(node.func)
@@ -151,7 +173,9 @@ class Expressions(Names):
             return Object(self.bind(f, ()) if f.axes is None else f)
         if isinstance(f, Object):
             f = self.attribute(f, "forward")
-        return self.invoke(node, f, args, kwargs) if is_plain and isinstance(f, Function) else None
+        out = self.invoke(node, f, args, kwargs) if is_plain and isinstance(f, Function) else None
+        self.flow(node, [*args, *kwargs.values()], out)
+        return out
 
     def method(
         self, node: ast.expr, x: AnyTensor, name: str, args: list[Value], kwargs: Env
@@ -218,11 +242,65 @@ class Expressions(Names):
                 scope.env[name] = default if is_dtype(default) else Var(name)
         return scope.hint(f.node.returns)
 
+    # Drawings for hover
+
+    def draw(
+        self,
+        node: ast.expr,
+        op: ast.operator | ast.cmpop,
+        left: tuple[ast.expr, Value],
+        right: tuple[ast.expr, Value],
+        out: Value,
+    ) -> None:
+        sign = SIGNS.get(type(op))
+        shapes = [x.shape for _, x in (left, right) if isinstance(x, Tensor)]
+        if not sign or not shapes:
+            return
+        if out is None and any(isinstance(axis, Star) for shape in shapes for axis in shape):
+            return
+        if isinstance(op, ast.MatMult):
+            drawing = _flow(shapes, out)
+        else:
+            a, b = (x.shape if isinstance(x, Tensor) else ast.unparse(n) for n, x in (left, right))
+            if out is None and None in (left[1], right[1]):
+                return
+            drawing = aligned(sign, a, b, out.shape if isinstance(out, Tensor) else None)
+        span = self.module.source.sign_span(left[0], right[0], sign)
+        if drawing and span:
+            self.report.operations.append(Operation(span, Span.of(node), drawing, out is None))
+
+    def flow(self, node: ast.Call, inputs: list[Value], out: Value) -> None:
+        span = _name_span(node.func)
+        drawing = _flow([x.shape for x in inputs if isinstance(x, Tensor)], out)
+        if span and drawing:
+            self.report.operations.append(Operation(span, Span.of(node), drawing))
+
 
 def attr_span(node: ast.Attribute) -> Span:
     """`fc1` in `self.fc1`"""
     *_, line, end = Span.of(node)
     return Span(line, end - len(node.attr.encode()), line, end)
+
+
+def _name_span(f: ast.expr) -> Span | None:
+    """`Linear` in `net.Linear[C, F]()(x)`"""
+    match f:
+        case ast.Name():
+            return Span.of(f)
+        case ast.Attribute():
+            return attr_span(f)
+        case ast.Call():
+            return _name_span(f.func)
+        case ast.Subscript():
+            return _name_span(f.value)
+    return None
+
+
+def _flow(inputs: list[Shape], out: Value) -> str | None:
+    outs = [x.shape for x in (out if isinstance(out, tuple) else (out,)) if isinstance(x, Tensor)]
+    if not inputs or not outs or (isinstance(out, tuple) and len(outs) < len(out)):
+        return None
+    return " → ".join(", ".join(map(str, shapes)) for shapes in (inputs, outs))
 
 
 def item_of(value: Value) -> Value:
