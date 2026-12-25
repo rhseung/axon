@@ -7,6 +7,8 @@ MODULES = [
     "axon._core.dtype",
     "axon._core.shape",
     "axon._core.tensor",
+    "axon._core.exact",
+    "axon._core.binding",
     "axon._core.fn",
     "axon._core.op",
     "axon._core.ops",

@@ -12,7 +12,7 @@
 - 이름 broadcasting: 오른쪽 끝부터 이름을 맞추고, 빈 자리와 이름 없는 1(`One`)만 늘어나요.
 - Shape 는 tuple 하위 클래스. `shape[0]`, `shape[T]` 둘 다 되고, 원소 수는 `shape.size`.
 
-크기 묶기는 아직 구현 전이에요. 같이 써요.
+크기를 묶는 일은 binding.py 와 fn.py 가 해요.
 """
 
 from itertools import zip_longest
