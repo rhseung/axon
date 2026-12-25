@@ -108,7 +108,7 @@ for epoch in range(10):
 ax.save("mnist.safetensors", model=model, opt=opt)
 ```
 
-시제품(`core-poc/type_axes_dtype/mnist_example.py`)에서 이 모델 정의가 그대로 돌아요. `MLP[784, 256, 10]` 은 이름이 `MLP[D=784, H=256, K=10]` 인 클래스가 되고, 784 가 아닌 입력을 넣으면 `D=784 자리에 100 이(가) 왔어요` 오류가 나요. ty 도 오류 없이 통과해요.
+시제품(`core-poc/type_axes_dtype/mnist_example.py`)에서 이 모델 정의가 그대로 돌아요. `MLP[784, 256, 10]` 은 이름이 `MLP[D=784, H=256, K=10]` 인 클래스가 되고, 784 가 아닌 입력을 넣으면 오류가 나요. ty 도 오류 없이 통과해요.
 
 ## 전체 예제 2: 작은 GPT
 
@@ -172,7 +172,7 @@ model = GPT[50257, 768, 12](layers=12)  # [] 는 shape, () 는 설정
 
 - 어텐션은 묻는 위치 `T` 와 보는 위치 `S` 를 다른 축으로 적어요. `att` 가 `(B, N, T, S)` 라서 어느 쪽으로 softmax 하는지 이름으로 드러나고, `att @ v` 는 `S` 가 만나 사라져 `(B, N, T, K)` 예요.
 - `reshape` 처럼 결과 shape 를 타입으로 못 적는 연산은 받는 줄에 힌트를 달아요(`q: Tensor[...] = ...`). 그 줄부터 ty 가 다시 추적하고, 힌트가 실제 결과와 맞는지는 `ax check` 가 검사해요.
-- `GPT[50257, 768, 10]` 처럼 `C // N` 이 나누어떨어지지 않으면 `Attention` 을 만들 때 `K 축을 계산할 수 없어요: 768 은(는) 10 (으)로 나누어떨어지지 않아요 (C=768, N=10)` 가 나요. 크기를 하나 빠뜨려도(`GPT[50257, 768]`) 바로 오류예요.
+- `GPT[50257, 768, 10]` 처럼 `C // N` 이 나누어떨어지지 않으면 만들 때 오류예요. 크기를 하나 빠뜨려도(`GPT[50257, 768]`) 바로 오류예요.
 - 시제품 `core-poc/type_axes_dtype/gpt.py` 에서 같은 구조가 (`S` 를 나누기 전 모양으로) 768/12, 1024/16 두 크기로 돌아요. 축 검사로 호출당 약 10µs 가 더 들어요.
 
 ## 축과 shape 검사
@@ -192,9 +192,9 @@ def forward[B, T](
 ) -> Tensor[f32, B, T, C]: ...  # 호출마다 정해지는 축
 ```
 
-- **크기 묶기.** `GPT[50257, 768, 12]` 는 크기가 묶인 하위 클래스를 만들어요. 같은 크기면 같은 클래스라 `isinstance` 와 캐시가 그대로 돼요. 파생 축(`K = C // N`, `F = 4 * C`)은 머리의 기본값으로 계산하고, 안 나누어떨어지거나 크기가 모자라면 `ShapeError` 예요. 크기를 안 주고 `Attention()` 으로 만들어도 오류예요. forward 본문의 `T // 2` 는 보통 정수처럼 내림이에요. `class Wide[C](Linear[C, C])` 처럼 상속해도 부모의 축까지 같이 묶여요.
-- **호출 검사.** Fn 을 부르면 입력·출력의 dtype 과 shape 를 힌트에 맞춰 봐요. 처음 본 축(`B`, `T`)은 그 호출의 크기로 묶이고, 묶인 축이 다시 나오면 같아야 해요. shape 가 다르면 `ShapeError`, dtype 이 다르면 `TypeError` 예요.
-- **힌트에는 축 이름만.** `Tensor[f32, 2 * T]` 는 오류예요. 호출 축은 부르기 전에 크기가 없어서 계산할 수 없고, 클래스 축만 되면 규칙이 둘로 갈려요. 계산은 기본값으로 옮겨요: `forward[B, T, U = 2 * T]`.
+- **크기 묶기.** `GPT[50257, 768, 12]` 는 크기가 묶인 하위 클래스를 만들어요. 같은 크기면 같은 클래스라 `isinstance` 와 캐시가 그대로 돼요. 파생 축(`K = C // N`, `F = 4 * C`)은 머리의 기본값으로 계산하고, 안 나누어떨어지거나 크기가 모자라면 `ShapeError` 예요.
+- **호출 검사.** Fn 을 부르면 입력·출력의 dtype 과 shape 를 힌트에 맞춰 봐요. 처음 본 축(`B`, `T`)은 그 호출의 크기로 묶이고, 묶인 축이 다시 나오면 같아야 해요.
+- **힌트에는 축 이름만.** `Tensor[f32, 2 * T]` 는 오류예요. 호출 축은 부르기 전에 크기가 없어서 계산할 수 없어요. 계산은 기본값으로 옮겨요: `forward[B, T, U = 2 * T]`.
 - **ty 가 잡는 것.** 축 자리 혼동(`Linear[F, C]` 자리에 `C` 축), dtype 혼동, 반환 주석 틀림, 생성자 인자 오타와 개수. 축 계산 자리의 ty 오류는 `ax server` 와 `ax check` 가 걸러요.
 - **`ax check` 와 shape LSP 가 잡는 것.** 축 계산(`C // N`, `reshape`, `concat` 의 원소 수), 경계 힌트가 실제 결과와 맞는지, 같은 rank 에서 축 이름만 엇갈린 호출(`matmul(y, x)`, ty 1.5 가 못 잡아요), 공개 API 의 맨 `Tensor`. axon 과 항상 같이 설치되고 CI 필수예요.
 - **broadcasting 은 축 이름으로.** 오른쪽 끝부터 이름을 맞추고, 빈 자리와 이름 없는 크기 1 축(`One`)만 늘어나요. 이름 있는 축은 `T=1` 이어도 안 늘어나요. 이름 없는 축이 크기가 같은 이름 있는 축을 만나면 이름을 물려받고, 크기가 다르면 오류예요 (`from_numpy` 로 만든 상수를 Fn 안에서 바로 더할 수 있어요): `Tensor[f32, B, K] + Tensor[f32, K]` 는 되고 `Tensor[f32, B, K] + Tensor[f32, B]` 는 ty 오류예요. 늘어난 축을 backward 에서 다시 합치는 일은 엔진이 한 곳에서 해요.
@@ -211,7 +211,7 @@ W.sum(-1)  # 위치 지정은 허용
 ```
 
 - **같은 이름이 두 번.** 텐서는 만들 수 있어요. `Linear[C, C]` 의 가중치와 그 기울기가 `[C, C]` 예요. 그 이름으로 축을 고를 때만 오류예요.
-- **크기가 같은 다른 축은 `S = T`.** `forward[B, T, S = T]` 는 T 와 크기는 같고 이름은 다른 축 S 를 만들어요. `K = C // N` 과 같은 기본값 문법이에요. 입력에 S 가 없으면 부를 때마다 T 의 크기로 S 축을 새로 만들어요. ty 1.5.0 도 S 와 T 를 다른 축으로 봐요. LSP 가 이 기본값을 읽는 일은 아직 시제품이 없어요.
+- **크기가 같은 다른 축은 `S = T`.** `forward[B, T, S = T]` 는 T 와 크기는 같고 이름은 다른 축 S 를 만들어요. `K = C // N` 과 같은 기본값 문법이에요.
 
 - **`Axis` 는 이름이 붙은 정수예요.** `int` 를 상속해서 `C // N`, `K**0.5` 에 그대로 쓰고, 계산 결과는 이름 없는 int 예요. 이름과 크기가 `x.shape` 하나에 다 있어서 `x.axes` 는 따로 없어요.
 - **`==` 는 이름도 봐요.** Axis 끼리는 이름과 크기를, 그냥 숫자와는 크기만 비교해요. `B=32 == T=32` 는 `False`, `B == 32` 는 `True` 이고, `(B, D) == (32, 784)` 는 `True`, `(B, D) == (T, D)` 는 `False` 예요. 대신 `B == 32` 이고 `32 == T` 여도 `B == T` 는 아니라서, Fn 의 클래스 캐시 같은 키에는 (이름, 크기) 를 넣어요.
@@ -232,7 +232,7 @@ Tensor[f32, B=32, D=784]
 
 - **결과 축.** 원소별 연산은 이름 broadcasting 의 결과, `@` 는 앞쪽 축 + (M, N) 이고 안쪽 축 이름이 다르면 오류예요. `transpose` 는 두 이름을 맞바꾸고, `reshape(B, T, N, K)` 는 넘긴 축이 그대로 새 이름이 돼요. 줄이기는 그 축을 빼고, `keep=True` 면 그 자리가 `One` 이에요.
 - **Fn 경계.** 클래스 축은 축 객체째 넘겨서 `MLP[C=8]` 안의 `Linear[C, F]` 는 `Linear[C=8, F=32]` 가 돼요 (부른 쪽의 C, F 를 그대로 가져요). 호출마다 정해지는 B, T 는 들어온 텐서의 축에 묶여서 부른 쪽 이름이 그대로 이어져요. 힌트에 이름이 있는 축에 크기는 같고 이름이 다른 축이 오면 오류예요 (`Linear[C, C]` 에 F=16 축). 크기만 보는 검사는 이런 실수를 못 잡아요.
-- **이름 없는 입력.** `Tensor.from_numpy` 와 `data.Loader` 에서 온 텐서는 축이 이름 없는 int 이고, 이름 있는 힌트를 가진 첫 Fn(모델의 `forward[B]`)을 지나며 이름을 얻어요. 같은 B 자리에 이름 있는 축과 없는 축이 같이 오면 인자 순서와 상관없이 있는 이름을 써요. `forward[*S]` 처럼 일반화된 Fn 만 지나면 이름 없는 채로 남아요. Fn 밖에서는 `x.sum(-1)` 처럼 위치로 골라요.
+- **이름 없는 입력.** `Tensor.from_numpy` 와 `data.Loader` 에서 온 텐서는 축이 이름 없는 int 이고, 이름 있는 힌트를 가진 첫 Fn(모델의 `forward[B]`)을 지나며 이름을 얻어요. `forward[*S]` 처럼 일반화된 Fn 만 지나면 이름 없는 채로 남아요. Fn 밖에서는 `x.sum(-1)` 처럼 위치로 골라요.
 - **ty 와의 관계 (결정).** ty 는 값 자리에 쓴 `T` 를 그냥 `TypeVar` 로 봐서 `h.sum(T)` 가 `Tensor[f32, *tuple[Any, ...]]` 이 되고, 축 계산(`4 * C`, `C // N`)에는 `unsupported-operator` 오류를 내요. 그래서 `ax server` 가 `ty server` 를 자식으로 띄우고 그 앞에 서요. 에디터는 ax 하고만 말하고, 메시지는 ty 로 그대로 넘기되 세 군데만 고쳐요.
   - inlay hint 와 hover: 우리가 shape 를 아는 자리만 ty 답을 우리 shape 로 바꿔요. 모르는 자리와 일반 변수(`n = len(xs)` 의 `int`)는 ty 답 그대로라, ty 힌트를 끌 필요가 없어요.
   - 진단: 잎이 전부 축 이름과 숫자인 식 자리의 `unsupported-operator` 만 빼고, shape 진단을 더해요. 그래서 축 계산에 `# ty: ignore` 를 달지 않아요. 없는 이름(`4 * D`)이나 다른 ty 오류는 그대로 남아요. `ax check` 도 `ty check` 결과를 같은 규칙으로 걸러서, CI 는 `ty check` 대신 `ax check` 하나만 돌려요.
@@ -319,7 +319,7 @@ a = t.to_numpy()
 - 텐서는 불변이에요. `+=` 같은 제자리 연산은 막혀 있어요.
 - `bool(t)`, `if t:` 는 원소가 하나일 때만 돼요. Tensor 는 해시가 안 돼요.
 - NumPy 배열과 바로 섞으면 오류예요 (`__array_ufunc__ = None`). 조용히 바꾸면 dtype 과 장치를 놓쳐서예요.
-- Python 숫자는 들어오자마자 0차원 Tensor 가 돼요. 그래서 프리미티브는 Tensor 끼리 한 경우만 구현해요. 약한 숫자 규칙은 이때 바로 적용해서 dtype 을 정해요 (`f16` 텐서 `+ 1.0` 의 1.0 은 `f16`). Tensor 가 "약하다" 는 표시를 들고 다닐 필요가 없어요. 정수가 그 dtype 에 안 담기면 `OverflowError` 예요 (`i32` 텐서 `+ 2**31`).
+- Python 숫자는 들어오자마자 0차원 Tensor 가 돼요. 그래서 프리미티브는 Tensor 끼리 한 경우만 구현해요.
 
 Python 리스트도 짝이 맞는 이름으로 주고받아요: `Tensor.from_list([[1, 2], [3, 4]], i64)`, `t.to_list()`. 0차원 텐서는 리스트가 아니라 `.item()` 으로 꺼내요. 실수로 정수나 bool 텐서를 만들면 오류예요 (`from_list([1.7], i64)`). 말없이 소수점을 버리지 않고, 버리려면 `astype(i64)` 로 드러나게 써요. 정수로 실수 텐서를 만드는 건 돼요. `from_numpy` 와 `from_list` 는 지금 NumPy 백엔드에 만들어요 (백엔드 고르기는 열린 항목).
 
@@ -348,7 +348,6 @@ class Exp[*S](Op[Tensor[f32, *S], Tensor[f32, *S]]):
     def backward(self, g: Tensor[f32, *S], /) -> tuple[Tensor[f32, *S]]: ...  # g · y
 ```
 
-- Tensor 와 Op 는 서로를 써서 바로 import 하면 원이 돼요. tensor.py 에는 연산마다 빈 칸(`add = Primitive()`)만 두고, `ops/__init__.py` 가 `tensor.add.op = Add` 로 끼워요.
 - `scripts/gen_prims.py` 가 Op 를 읽어 연산 칸, Tensor 메서드, 축 이름 broadcasting 오버로드, 타입 검사용 probe(`_core/_probes.py`)를 생성해요. 생성 영역은 손으로 고치지 않아요.
 - backward 를 쓰지 않은 Op 는 합성 연산이에요. 엔진이 안쪽 연산을 따라 미분해요 (mean, var, softmax).
 - 출력 dtype 이 bool 이나 정수인 연산은 엔진이 자동으로 상수로 다뤄요. 따로 표시하지 않아요.
@@ -639,10 +638,6 @@ uv run pytest               # 백엔드 매개변수 테스트, gradcheck, hypot
 - **ax 출력.** ruff 형식(`file:line:col: SHP003 메시지`)이고, 줄 단위로 `# ax: ignore[SHP003]` 로 꺼요. 설정은 pyproject 의 `[tool.ax.check]`.
 - **백엔드.** 계산은 Array API 표준(`backend.xp`) 한 벌로 하고, 백엔드 파일에는 표준 밖 차이(dtype 대응, 난수, `out=` 제자리 쓰기, Metal f64 오류)만 둬요. NumPy 가 기준이고 MLX(Metal), CuPy(CUDA) 순서로 붙여요.
   - dtype 은 이름 문자열(`"f32"`)로만 주고받아요. 결과 dtype 은 `dtype.py` 가 정하고, `backend.cast(x, dtype)` 가 그 dtype 의 배열로 맞춰요 (argmax 는 NumPy i64, MLX uint32).
-  - 배열 타입은 `Array` Protocol 이에요. `shape`, `ndim`, `dtype`, `__array_namespace__`, 인덱싱만 있고 연산자는 없어요. 계산은 `xp` 함수로만 해요.
-  - `xp` 의 타입은 `Namespace` Protocol 이에요. 연산이 쓰는 표준 함수만 적고, 새 함수를 쓰게 되면 한 줄 더해요. numpy 와 mlx.core 모듈이 그대로 맞는지 ty 가 봐요.
-  - `xp` 의 리덕션은 `keepdims=True` 로만 불러요. 없으면 NumPy 가 배열 대신 스칼라를 줘요. 축을 없애려면 `xp.squeeze` 를 써요.
-  - `Any` 는 쓰지 않아요. ruff `TID251` 이 `typing.Any` import 를, ty `missing-type-argument` 가 인자 없는 `Tensor` 를 막아요.
   - 백엔드 이름 타입 `BackendName` 은 바탕 클래스가 아니라 `_load.py` 에 있어요. 바탕 클래스는 자기 하위 클래스를 몰라야 해서예요.
   - MLX 의 지연 계산은 `backend.compute(*arrays)` 로 끝내요 (NumPy 는 아무 일도 안 해요).
   - 합은 `xp.sum` 대신 `backend.sum` 이에요. bf16 은 256 + 1 = 256 이라 NumPy 에서 1 을 1000번 더하면 256 이 나와요. 16비트 실수는 f32 로 더하고 마지막에 반올림해요.
@@ -665,8 +660,6 @@ src/axon/
 ├── __init__.py               # 맨 이름만 다시 내보내요
 ├── _core/                    # 속. 사용자는 import 하지 않아요
 │   ├── dtype.py  shape.py  tensor.py  fn.py  op.py
-│   ├── primitive.py              # Op 를 끼우는 칸
-│   ├── binding.py  exact.py      # Fn 이 축을 묶고 파생 축을 계산하는 곳
 │   ├── ops/                  # 프리미티브 하나에 파일 하나 (손으로 쓰는 곳)
 │   ├── _probes.py            # [생성] 타입 검사용
 │   ├── autodiff.py           # 노드 기록, 역전파, grad, value_and_grad
@@ -683,7 +676,7 @@ tests/                        # src 와 같은 모양
 examples/
 ```
 
-의존 방향은 `dtype ← shape ← op ← primitive ← tensor ← binding ← fn ← ops ← autodiff ← net, optim, io, data ← axon/__init__` 한 방향이고, 테스트로 지켜요.
+의존 방향은 `dtype ← shape ← tensor ← fn ← ops ← autodiff ← net, optim, io, data ← axon/__init__` 한 방향이고, 테스트로 지켜요.
 
 ## 구현 순서
 
@@ -692,8 +685,8 @@ examples/
 1. **Tensor, dtype, 축 코어.** dtype 표와 승격, NumPy 백엔드, `Axis` 와 `Shape`, Tensor 감싸기, 연산자, 이름으로 축 맞추기.
 2. **Fn 호출과 Add.** 축 크기 묶기(호출 축의 기본값 `S = T` 포함), 입력·출력 검사, 이름 없는 축에 이름 붙이기. 프리미티브는 `Add` 하나.
 3. **shape 추론 엔진 (최소판).** AST 를 따라가는 정적 추론, ty 앞에 서는 `ax server` 와 `ax-ty`, ty 결과를 거르는 `ax check`. `a + b` 와 Fn 경계만 (축 기본값 `S = T`, `K = C // N` 읽기 포함). 축 규칙은 실행할 때와 같은 `shape.py` 를 써요. ty 버전을 고정하고, 실제 VS Code 창에서 `ty.path` 로 붙여 확인해요. 이 뒤로는 프리미티브를 하나 쓸 때마다 추론 규칙도 같이 써요.
-4. **1단계 프리미티브 본문.** sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward 와 `gen_prims.py`. 지금 `+` 의 오버로드는 dtype 이 같고 앞 축이 하나 빠진 경우까지만 손으로 썼어요. bool 이나 다른 비트 수와 섞기, 축이 둘 이상 빠진 경우, `One` 은 실행은 되지만 ty 가 오류를 내니 여기서 생성해요. bool 텐서 + Python 숫자도 결과 dtype 이 ty 에는 `bool_` 로 보여요.
-5. **자동미분 엔진.** 노드 기록, 위상 정렬, broadcast 축 합치기, 승격된 입력의 기울기를 원래 dtype 으로 되돌리기, `grad`, `value_and_grad`, `check_grad`.
+4. **1단계 프리미티브 본문.** sub, mul, div, neg, matmul, 비교 6개, exp, log, sum, max, mean, argmax, astype, detach, where, cross\_entropy 의 forward·backward 와 `gen_prims.py`.
+5. **자동미분 엔진.** 노드 기록, 위상 정렬, broadcast 축 합치기, `grad`, `value_and_grad`, `check_grad`.
 6. **Fn 나머지.** 파라미터 트리, `update`, `train()`, `copy`, 트리 `print`, `inspect`.
 7. **net 과 init.** Linear(안에 Affine), ReLU, Dropout, CrossEntropy, Identity 와 He, Xavier, Normal, Zeros, Ones, Orthogonal.
 8. **optimizer 와 데이터.** SGD, Adam, AdamW, 스케줄, `data.Loader`, `ax.seed`.
@@ -715,8 +708,7 @@ examples/
 - 텐서 생성 함수: `zeros`, `ones`, `arange`, 하삼각 마스크. GPT 의 위치 임베딩과 causal mask 에 필요해요.
 - shape 가 일반화된 forward 의 `inspect` 결과 타입 (ty 가 못 정하는 경우의 오버로드).
 - Fn 후보 기능: freeze, share(가중치 공유), replace, to·astype(장치·dtype 이동), recompute, compile.
-- `Tensor | None` 이나 `tuple[Tensor[...], ...]` 힌트. 지금 Fn 은 `Tensor[...]` 하나인 인자와 반환만 맞춰 보고 나머지는 그대로 통과시켜요.
-- `forward[B, T, S = T]` 에 이름이 이미 `S` 인 축이 T 자리로 들어오면 S 축이 둘이 돼요. 그 이름으로 고를 때 오류가 나는데, 새 이름을 지어 줄지.
+- `Tensor | None` 이나 `tuple[Tensor[...], ...]` 힌트를 Fn 이 어떻게 검사할지.
 - 난수 상태를 체크포인트에 넣는 키워드 (`rng=True` 같은 것).
 - `data.Loader` 의 멀티프로세스 워커, 복사 없는 경로(DLPack, Arrow), 메모리보다 큰 데이터.
 - 사용자가 백엔드와 장치를 고르는 방법. 지금은 내부 함수 `load("mlx")` 까지만 있어요.
