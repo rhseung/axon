@@ -26,6 +26,7 @@ class Shared:
 
     def __init__(self, project: Project) -> None:
         self.project = project
+        self.imports: dict[tuple[ast.stmt, str], Value] = {}
         self.attrs: dict[tuple[ast.ClassDef, str], Env] = {}  # self.fc1, ... of MLP[C]
         self.active: set[tuple[ast.stmt, str]] = set()  # top-level names being looked up
 
@@ -99,11 +100,14 @@ class Names(ABC):
         return None
 
     def imported(self, module: Module, stmt: ast.Import | ast.ImportFrom, name: str) -> Value:
-        try:
-            found = module.imported(self.shared.project, stmt, name)
-        except LookupError, OSError, UnicodeDecodeError:
-            return None
-        return found if isinstance(found, Module) else self.top_level(*found)
+        known = self.shared.imports
+        if (stmt, name) not in known:
+            try:
+                found = module.imported(self.shared.project, stmt, name)
+            except LookupError, OSError, UnicodeDecodeError:
+                found = None
+            known[stmt, name] = self.top_level(*found) if isinstance(found, tuple) else found
+        return known[stmt, name]
 
     def attribute(self, base: Value, name: str) -> Value:
         if isinstance(base, Module):
