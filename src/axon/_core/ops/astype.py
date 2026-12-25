@@ -18,7 +18,7 @@ class AsType[A: DType, B: DType, *S](Op[Tensor[A, *S], Tensor[B, *S]]):
 
     def forward(self, x: Tensor[A, *S], /) -> Tensor[B, *S]:
         self.before = x.dtype
-        out = Spec.of(x).to(self.dtype)
+        out = Spec.of(x).returns(self.dtype)
         return out.wrap(out.cast(x))
 
     def backward(self, g: Tensor[B, *S], /) -> tuple[Tensor[A, *S]]:

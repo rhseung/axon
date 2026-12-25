@@ -16,7 +16,7 @@ class Spec[DT: DType, *S]:
     dtype: type[DT]
     shape: Shape
     backend: Backend
-    common: type[DType]  # what `cast` makes of the inputs, `dtype` unless `to` changed it
+    common: type[DType]  # what `cast` makes of the inputs, `dtype` unless `returns` changed it
 
     @overload
     @staticmethod
@@ -44,7 +44,7 @@ class Spec[DT: DType, *S]:
 
         return Spec(dtype, shape, backend_of(a._data), dtype)
 
-    def to[D: DType](self, dtype: type[D]) -> Spec[D, *S]:
+    def returns[D: DType](self, dtype: type[D]) -> Spec[D, *S]:
         """Another result dtype: i64 / i64 -> f32."""
         return replace(cast("Spec[D, *S]", self), dtype=dtype)
 

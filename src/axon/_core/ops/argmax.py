@@ -13,6 +13,6 @@ class ArgMax[DT: DType, *S, *O](Op[Tensor[DT, *S], Tensor[i64, *O]]):
 
     def forward(self, x: Tensor[DT, *S], /) -> Tensor[i64, *O]:
         over = Reduction.of(x.shape, self.axis, keep=self.keep)
-        out = Spec.of(x, shape=over.out).to(i64)
+        out = Spec.of(x, shape=over.out).returns(i64)
         at = out.xp.argmax(out.cast(x), axis=over.axes[0], keepdims=True)
         return out.wrap(out.xp.reshape(at, out.shape))

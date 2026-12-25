@@ -18,7 +18,7 @@ class Div[F: floating, *S](Op[Tensor[F, *S], Tensor[F, *S], Tensor[F, *S]]):
     def forward(self, a: Tensor[F, *S], b: Tensor[F, *S], /) -> Tensor[F, *S]:
         out = Spec.of(a, b, op="/")
         if not issubclass(out.dtype, floating):
-            out = out.to(cast("type[F]", f32))  # no gradient, so F needs no ints
+            out = out.returns(cast("type[F]", f32))  # no gradient, so F needs no ints
 
         self.b = b
         x, y = out.cast(a, b)
