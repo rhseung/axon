@@ -2,6 +2,7 @@
 
 from axon._core import tensor
 from axon._core.ops.add import Add
+from axon._core.ops.argmax import ArgMax
 from axon._core.ops.astype import AsType
 from axon._core.ops.detach import Detach
 from axon._core.ops.div import Div
@@ -12,19 +13,24 @@ from axon._core.ops.gt import Gt
 from axon._core.ops.le import Le
 from axon._core.ops.log import Log
 from axon._core.ops.lt import Lt
+from axon._core.ops.max import Max
+from axon._core.ops.mean import Mean
 from axon._core.ops.mul import Mul
 from axon._core.ops.ne import Ne
 from axon._core.ops.neg import Neg
 from axon._core.ops.pow import Pow
 from axon._core.ops.reshape import Reshape
+from axon._core.ops.softmax import Softmax
 from axon._core.ops.sqrt import Sqrt
 from axon._core.ops.sub import Sub
 from axon._core.ops.sum import Sum
 from axon._core.ops.tanh import Tanh
 from axon._core.ops.transpose import Transpose
+from axon._core.ops.var import Var
 from axon._core.ops.where import Where
 
 tensor.add.op = Add
+tensor.argmax.op = ArgMax
 tensor.astype.op = AsType
 tensor.detach.op = Detach
 tensor.div.op = Div
@@ -35,14 +41,18 @@ tensor.gt.op = Gt
 tensor.le.op = Le
 tensor.log.op = Log
 tensor.lt.op = Lt
+tensor.max.op = Max
+tensor.mean.op = Mean
 tensor.mul.op = Mul
 tensor.ne.op = Ne
 tensor.neg.op = Neg
 tensor.pow.op = Pow
 tensor.reshape.op = Reshape
+tensor.softmax.op = Softmax
 tensor.sqrt.op = Sqrt
 tensor.sub.op = Sub
 tensor.sum.op = Sum
 tensor.tanh.op = Tanh
 tensor.transpose.op = Transpose
+tensor.var.op = Var
 tensor.where.op = Where

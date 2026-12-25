@@ -15,6 +15,7 @@ type Values = Sequence[float | Values]
 
 # <gen_prims: slots>
 add = Primitive()
+argmax = Primitive()
 astype = Primitive()
 detach = Primitive()
 div = Primitive()
@@ -25,16 +26,20 @@ gt = Primitive()
 le = Primitive()
 log = Primitive()
 lt = Primitive()
+max = Primitive()
+mean = Primitive()
 mul = Primitive()
 ne = Primitive()
 neg = Primitive()
 pow = Primitive()
 reshape = Primitive()
+softmax = Primitive()
 sqrt = Primitive()
 sub = Primitive()
 sum = Primitive()
 tanh = Primitive()
 transpose = Primitive()
+var = Primitive()
 where = Primitive()
 # </gen_prims: slots>
 
@@ -413,6 +418,9 @@ class Tensor[DT: DType, *S]:
     # </gen_prims: operators>
 
     # <gen_prims: methods>
+    def argmax[*O](self, axis: int | TypeVar, *, keep: bool = False) -> Tensor[i64, *O]:
+        return argmax.op(axis, keep=keep)(self)
+
     def astype[D: DType](self, dtype: type[D]) -> Tensor[D, *S]:
         return astype.op(dtype)(self)
 
@@ -425,22 +433,55 @@ class Tensor[DT: DType, *S]:
     def log[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return log.op()(self)
 
+    @overload
+    def max[D: DType](self: Tensor[D, *S]) -> Tensor[D]: ...
+    @overload  # ty can't drop an axis, so *O is unknown
+    def max[D: DType, *O](
+        self: Tensor[D, *S], axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[D, *O]: ...
+    def max[D: DType, *O](
+        self, axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[D, *O]:
+        return max.op(axis, keep=keep)(self)
+
+    @overload
+    def mean[D: Float](self: Tensor[D, *S]) -> Tensor[D]: ...
+    @overload  # ty can't drop an axis, so *O is unknown
+    def mean[D: Float, *O](
+        self: Tensor[D, *S], axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[D, *O]: ...
+    @overload
+    def mean[D: Int | bool_](self: Tensor[D, *S]) -> Tensor[f32]: ...
+    @overload  # ty can't drop an axis, so *O is unknown
+    def mean[D: Int | bool_, *O](
+        self: Tensor[D, *S], axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[f32, *O]: ...
+    def mean[D: DType, *O](
+        self, axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[D, *O]:
+        return mean.op(axis, keep=keep)(self)
+
     def reshape[*O](self, *shape: int | TypeVar) -> Tensor[DT, *O]:
         return reshape.op(*shape)(self)
+
+    def softmax[F: Float](self: Tensor[F, *S], axis: int | TypeVar) -> Tensor[F, *S]:
+        return softmax.op(axis)(self)
 
     def sqrt[F: Float](self: Tensor[F, *S]) -> Tensor[F, *S]:
         return sqrt.op()(self)
 
     @overload
     def sum(self: Tensor[bool_, *S]) -> Tensor[i64]: ...
-    @overload
-    def sum(self) -> Tensor[DT]: ...
-    @overload
-    def sum[*O](
-        self: Tensor[bool_, *S], axis: int | TypeVar, *, keep: bool = False
-    ) -> Tensor[i64, *O]: ...
     @overload  # ty can't drop an axis, so *O is unknown
-    def sum[*O](self, axis: int | TypeVar, *, keep: bool = False) -> Tensor[DT, *O]: ...
+    def sum[*O](
+        self: Tensor[bool_, *S], axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[i64, *O]: ...
+    @overload
+    def sum[D: DType](self: Tensor[D, *S]) -> Tensor[D]: ...
+    @overload  # ty can't drop an axis, so *O is unknown
+    def sum[D: DType, *O](
+        self: Tensor[D, *S], axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[D, *O]: ...
     def sum[D: DType, *O](
         self, axis: int | TypeVar | None = None, *, keep: bool = False
     ) -> Tensor[D, *O]:
@@ -451,6 +492,17 @@ class Tensor[DT: DType, *S]:
 
     def transpose[*O](self, a: int | TypeVar, b: int | TypeVar) -> Tensor[DT, *O]:
         return transpose.op(a, b)(self)
+
+    @overload
+    def var[D: Float](self: Tensor[D, *S]) -> Tensor[D]: ...
+    @overload  # ty can't drop an axis, so *O is unknown
+    def var[D: Float, *O](
+        self: Tensor[D, *S], axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[D, *O]: ...
+    def var[D: DType, *O](
+        self, axis: int | TypeVar | None = None, *, keep: bool = False
+    ) -> Tensor[D, *O]:
+        return var.op(axis, keep=keep)(self)
 
     @overload
     def where(self, cond: Tensor[bool_, *S], other: Tensor[DT, *S] | float) -> Tensor[DT, *S]: ...

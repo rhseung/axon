@@ -2,7 +2,7 @@
 
 from typing import assert_type
 
-from axon._core.dtype import DType, Float, Num, bool_, f32, i64
+from axon._core.dtype import DType, Float, Int, Num, bool_, f32, i64
 from axon._core.tensor import Tensor
 
 
@@ -18,6 +18,11 @@ def add[D: DType, B, K](
     assert_type(m + 1.5, Tensor[f32, B, K])
     assert_type(1 + m, Tensor[i64, B, K])
     assert_type(i + 1, Tensor[i64, B, K])
+
+
+def argmax[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[i64, B]:
+    x.argmax(-1, keep=True)
+    return x.argmax(K)
 
 
 def astype[DT: DType, B](x: Tensor[DT, B]) -> None:
@@ -85,6 +90,24 @@ def lt[D: DType, B, K](x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, 
     _ = x < b  # shape unknown to ty
 
 
+def max_0[D: DType, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
+    assert_type(x.max(), Tensor[D])
+    x.max(-1, keep=True)
+    return x.max(K)
+
+
+def mean_0[D: Float, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
+    assert_type(x.mean(), Tensor[D])
+    x.mean(-1, keep=True)
+    return x.mean(K)
+
+
+def mean_1[D: Int | bool_, B, K](x: Tensor[D, B, K]) -> Tensor[f32, B]:
+    assert_type(x.mean(), Tensor[f32])
+    x.mean(-1, keep=True)
+    return x.mean(K)
+
+
 def mul[D: DType, B, K](
     x: Tensor[D, B, K], b: Tensor[D, K], m: Tensor[bool_, B, K], i: Tensor[i64, B, K]
 ) -> None:
@@ -125,6 +148,10 @@ def reshape[DT: DType, B, K, *S](x: Tensor[DT, *S, B, K]) -> Tensor[DT, *S, K, B
     return x.reshape(*S, K, B)
 
 
+def softmax[F: Float, B, K](x: Tensor[F, B, K]) -> None:
+    assert_type(x.softmax(K), Tensor[F, B, K])
+
+
 def sqrt[F: Float, B](x: Tensor[F, B]) -> None:
     assert_type(x.sqrt(), Tensor[F, B])
 
@@ -143,10 +170,14 @@ def sub[D: Num, B, K](
     assert_type(i - 1, Tensor[i64, B, K])
 
 
-def sum[DT: DType, B, K](x: Tensor[DT, B, K], m: Tensor[bool_, B, K]) -> Tensor[DT, B]:
-    assert_type(x.sum(), Tensor[DT])
-    assert_type(m.sum(), Tensor[i64])
-    m.sum(K)
+def sum_0[B, K](x: Tensor[bool_, B, K]) -> Tensor[i64, B]:
+    assert_type(x.sum(), Tensor[i64])
+    x.sum(-1, keep=True)
+    return x.sum(K)
+
+
+def sum_1[D: DType, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
+    assert_type(x.sum(), Tensor[D])
     x.sum(-1, keep=True)
     return x.sum(K)
 
@@ -158,6 +189,12 @@ def tanh[F: Float, B](x: Tensor[F, B]) -> None:
 def transpose[DT: DType, B, K](x: Tensor[DT, B, K]) -> Tensor[DT, K, B]:
     x.transpose(-1, -2)
     return x.transpose(B, K)
+
+
+def var_0[D: Float, B, K](x: Tensor[D, B, K]) -> Tensor[D, B]:
+    assert_type(x.var(), Tensor[D])
+    x.var(-1, keep=True)
+    return x.var(K)
 
 
 def where[DT: DType, B, K](x: Tensor[DT, B, K], b: Tensor[DT, K], m: Tensor[bool_, B, K]) -> None:

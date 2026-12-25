@@ -255,8 +255,8 @@ ax.load("ckpt.safetensors", model=model, opt=opt)
 2. [x] Fn 호출과 `Add`, `gen_prims.py`
 3. [x] shape 추론, `ax check`, `ax server`
 4. [ ] 1단계 프리미티브
-   - [x] add, sub, mul, div, neg, 비교 6개, sum, astype, detach, where, exp, log
-   - [ ] matmul, max, mean, argmax, cross_entropy
+   - [x] add, sub, mul, div, neg, 비교 6개, sum, astype, detach, where, exp, log, max, mean, argmax
+   - [ ] matmul, cross_entropy
 5. [ ] 자동미분 엔진, `check_grad`
 6. [ ] Fn 나머지: 파라미터 트리, `update`, `train`, `copy`, `print`, `inspect`
 7. [ ] net 과 init: Linear, ReLU, Dropout, CrossEntropy, Identity, 초기화 전부
@@ -266,8 +266,8 @@ ax.load("ckpt.safetensors", model=model, opt=opt)
 11. [ ] shape 도구 마무리
 12. [ ] MLX 를 Metal 에서 테스트
 13. [ ] 2단계 프리미티브와 GPT
-    - [x] pow, sqrt, tanh, reshape, transpose
-    - [ ] take, concat, split, var, softmax, Embedding, LayerNorm, GELU, 고계 미분
+    - [x] pow, sqrt, tanh, reshape, transpose, var, softmax
+    - [ ] take, concat, split, Embedding, LayerNorm, GELU, 고계 미분
 
 ## 열린 항목
 
