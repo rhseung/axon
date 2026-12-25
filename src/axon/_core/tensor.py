@@ -90,7 +90,7 @@ class Tensor[DT: DType, *S]:
         values = np.array2string(self.to_numpy(), separator=", ", precision=4)
         return f"{self._title()}\n{values}"
 
-    def _renamed(self, shape: Shape) -> Tensor[DT, *tuple[Any, ...]]:
+    def _renamed[*A](self, shape: Shape) -> Tensor[DT, *A]:
         """값은 같고 축 이름만 다른 텐서. Fn 이 이름 없는 축에 이름을 붙일 때 써요."""
         return Tensor(self._data, self._dtype, shape)
 

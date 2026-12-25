@@ -1,7 +1,5 @@
 """Fn 을 지날 때 축 이름이 붙고 이어지는지, 힌트와 다른 입력·출력이 걸리는지 봐요."""
 
-from typing import Any
-
 import numpy as np
 import pytest
 
@@ -10,8 +8,12 @@ from axon import DType, Shape, Tensor, f32, i64
 from axon._core.shape import Axis, ShapeError
 
 
-def zeros(*shape: int, dtype: type[DType] = f32) -> Tensor[Any, *tuple[Any, ...]]:
+def zeros[*S](*shape: int) -> Tensor[f32, *S]:
     """축에 Axis 를 넘기면 이름이 있고, 숫자를 넘기면 없어요."""
+    return zeros_of(f32, *shape)
+
+
+def zeros_of[D: DType, *S](dtype: type[D], *shape: int) -> Tensor[D, *S]:
     return Tensor.from_numpy(np.zeros(shape, dtype=np.bool_), dtype)._renamed(Shape(shape))
 
 
@@ -138,7 +140,7 @@ def test_wrong_input() -> None:
     with pytest.raises(ShapeError, match="축 개수"):
         model(zeros(784))
     with pytest.raises(TypeError, match="f32 자리에 i64"):
-        model(zeros(32, 784, dtype=i64))
+        model(zeros_of(i64, 32, 784))  # ty: ignore[invalid-argument-type]
     with pytest.raises(TypeError, match="Tensor 자리에 ndarray"):
         model(np.zeros((32, 784)))  # ty: ignore[invalid-argument-type]
 
@@ -157,9 +159,9 @@ def test_axis_must_agree_between_inputs() -> None:
         def forward[B, K](self, z: Tensor[f32, B, K], y: Tensor[i64, B]) -> Tensor[i64, B]:
             return y
 
-    assert repr(Pair()(zeros(N, 10), zeros(8, dtype=i64)).shape) == "(N=8,)"
+    assert repr(Pair()(zeros(N, 10), zeros_of(i64, 8)).shape) == "(N=8,)"
     with pytest.raises(ShapeError, match="입력 y: N=8 자리에 9"):
-        Pair()(zeros(N, 10), zeros(9, dtype=i64))
+        Pair()(zeros(N, 10), zeros_of(i64, 9))
 
 
 def test_name_does_not_depend_on_argument_order() -> None:
@@ -222,9 +224,9 @@ def test_dtype_parameter() -> None:
         def forward[D: DType, B](self, x: Tensor[D, B], y: Tensor[D, B]) -> Tensor[D, B]:
             return x
 
-    assert AnyType()(zeros(2, dtype=i64), zeros(2, dtype=i64)).dtype is i64
+    assert AnyType()(zeros_of(i64, 2), zeros_of(i64, 2)).dtype is i64
     with pytest.raises(TypeError, match="i64 자리에 f32"):
-        AnyType()(zeros(2, dtype=i64), zeros(2))
+        AnyType()(zeros_of(i64, 2), zeros(2))
 
 
 def test_axis_math_does_not_go_in_hints() -> None:

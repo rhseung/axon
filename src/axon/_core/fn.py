@@ -13,12 +13,13 @@
 크기 묶기와 호출 검사만 있어요. 파라미터 트리, train, update, backward 는 아직 구현 전이에요.
 """
 
+from collections.abc import Mapping
 from types import FunctionType, GenericAlias
-from typing import Any, ClassVar, Protocol, Self, cast
+from typing import ClassVar, Protocol, Self, TypeVar, TypeVarTuple, cast
 
-from axon._core.binding import Binding
+from axon._core.binding import Binding, Param, Slot
 from axon._core.dtype import DType
-from axon._core.shape import Axis, ShapeError
+from axon._core.shape import ShapeError
 
 
 class HasForward[F](Protocol):
@@ -28,36 +29,39 @@ class HasForward[F](Protocol):
 
 class Fn:
     _axes: ClassVar[Binding] = Binding({})  # 클래스 축에 묶인 크기. 크기를 준 클래스마다 달라요
-    _sized: ClassVar[dict[Any, type]] = {}  # 같은 크기면 같은 클래스를 돌려주려고 모아 둬요
+    _sized: ClassVar[dict[tuple[type[Fn], str], type[Fn]]] = {}
 
-    def __class_getitem__(cls, sizes: Any) -> Any:
+    def __class_getitem__(
+        cls, sizes: Slot | Param | tuple[Slot | Param, ...]
+    ) -> type[Fn] | GenericAlias:
         """`MLP[784, 256]`: 축에 크기가 묶인 하위 클래스 `MLP[D=784, H=256]`."""
         sizes = sizes if isinstance(sizes, tuple) else (sizes,)
-        params = cls.__type_params__
+        params = [p for p in cls.__type_params__ if isinstance(p, TypeVar)]
         if len(sizes) > len(params):
             raise ShapeError(f"{cls.__name__} 의 축은 {len(params)}개인데 {len(sizes)}개를 줬어요")
-        if any(getattr(s, "__typing_subst__", None) for s in sizes):
-            return GenericAlias(cls, sizes)  # 크기가 아직 없어요: class Wide[C](Linear[C, C])
+        slots: list[Slot] = []
         for size in sizes:
+            if isinstance(size, (TypeVar, TypeVarTuple)):
+                return GenericAlias(cls, sizes)  # class Wide[C](Linear[C, C])
             if not isinstance(size, int) and not (
                 isinstance(size, type) and issubclass(size, DType)
             ):
                 raise TypeError(f"{cls.__name__}[...] 에는 정수 크기를 넣어 주세요: {size!r}")
+            slots.append(size)
 
         if missing := [p.__name__ for p in params[len(sizes) :] if p.evaluate_default is None]:
             raise ShapeError(f"{cls.__name__} 에 {', '.join(missing)} 축의 크기가 없어요")
 
-        axes = Binding({p: (size,) for p, size in zip(params, sizes, strict=False)})
+        axes = Binding({p: (size,) for p, size in zip(params, slots, strict=False)})
         axes.fill(params)
         values = [axes.found[p][0] for p in params]
-        # Axis 는 그냥 숫자와도 같다고 나와서, 키에는 이름과 크기를 따로 넣어요
-        key = (cls, *((v.name, int(v)) if isinstance(v, Axis) else v for v in values))
+        title = ", ".join(v.__name__ if isinstance(v, type) else str(v) for v in values)
+        key = (cls, f"{cls.__name__}[{title}]")  # "MLP[D=784, H=256]"
         if key not in Fn._sized:
-            title = ", ".join(v.__name__ if isinstance(v, type) else str(v) for v in values)
-            Fn._sized[key] = _bind_class(cls, f"{cls.__name__}[{title}]", axes)
+            Fn._sized[key] = _bind_class(*key, axes)
         return Fn._sized[key]
 
-    def __new__(cls, *args: Any, **kwargs: Any) -> Self:
+    def __new__(cls, *args: object, **kwargs: object) -> Self:
         if params := cls.__type_params__:
             names = ", ".join(p.__name__ for p in params)
             raise ShapeError(f"축의 크기를 먼저 주세요: {cls.__name__}[{names}](...)")
@@ -68,9 +72,9 @@ class Fn:
         """부르는 쪽에서는 forward 와 타입이 같아요. 그래서 `model(x)` 의 shape 를 ty 가 알아요."""
         return cast(F, cast(Fn, self)._run)
 
-    def _run(self, *args: Any, **kwargs: Any) -> Any:
+    def _run(self, *args: object, **kwargs: object) -> object:
         cls = type(self)
-        forward: FunctionType = cast(Any, cls).forward
+        forward = cast("HasForward[FunctionType]", cls).forward
         hints = _hints(forward)
         names = forward.__code__.co_varnames[1 : forward.__code__.co_argcount]
 
@@ -88,7 +92,7 @@ class Fn:
 
 
 def _bind_class(cls: type[Fn], name: str, axes: Binding) -> type[Fn]:
-    body: dict[str, Any] = {
+    body: dict[str, object] = {
         key: axes.into(value)
         for key, value in vars(cls).items()
         if isinstance(value, FunctionType) and key != "__annotate_func__"
@@ -103,10 +107,10 @@ def _bind_class(cls: type[Fn], name: str, axes: Binding) -> type[Fn]:
     for parent in parents:
         found = parent._axes.found | found
     body |= {"__module__": cls.__module__, "__doc__": cls.__doc__, "_axes": Binding(found)}
-    return type(name, (cls, *parents), body)
+    return cast("type[Fn]", type(name, (cls, *parents), body))
 
 
-def _hints(forward: FunctionType) -> dict[str, Any]:
+def _hints(forward: FunctionType) -> Mapping[str, object]:
     try:
         return forward.__annotations__  # 처음 한 번만 계산되고 함수에 남아요
     except TypeError as e:
