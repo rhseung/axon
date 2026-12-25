@@ -16,13 +16,16 @@
 값 감싸기, NumPy·리스트와 주고받기, 출력만 있어요. 연산자는 아직 구현 전이에요. 같이 써요.
 """
 
-from typing import Any, ClassVar
+from collections.abc import Sequence
+from typing import ClassVar
 
 import numpy as np
 
 from axon._core.backend import Array, backend_of, load
 from axon._core.dtype import DType
 from axon._core.shape import Shape
+
+type Values = Sequence[float | Values]
 
 
 class Tensor[DT: DType, *S]:
@@ -50,7 +53,7 @@ class Tensor[DT: DType, *S]:
         return self._shape
 
     @staticmethod
-    def from_numpy[D: DType](a: np.ndarray, dtype: type[D]) -> Tensor[D, *tuple[Any, ...]]:
+    def from_numpy[D: DType, *A](a: np.ndarray, dtype: type[D]) -> Tensor[D, *A]:
         """복사해 와요. 축에는 이름이 없고, 이름은 Fn 에 들어갈 때 붙어요."""
         whole = np.issubdtype(a.dtype, np.integer) or a.dtype == np.bool_
         # 빈 리스트는 NumPy 가 f64 로 만들지만 버릴 소수점이 없어요
@@ -62,13 +65,13 @@ class Tensor[DT: DType, *S]:
         return Tensor(load("numpy").from_numpy(a, dtype.name), dtype, Shape(a.shape))
 
     @staticmethod
-    def from_list[D: DType](values: list[Any], dtype: type[D]) -> Tensor[D, *tuple[Any, ...]]:
+    def from_list[D: DType, *A](values: Values, dtype: type[D]) -> Tensor[D, *A]:
         return Tensor.from_numpy(np.array(values), dtype)
 
     def to_numpy(self) -> np.ndarray:
         return backend_of(self._data).to_numpy(self._data)
 
-    def to_list(self) -> list[Any]:
+    def to_list(self) -> Values:
         if not self._shape:
             raise ValueError("0차원 텐서는 리스트가 될 수 없어요. 값은 .item() 으로 꺼내세요")
         return self.to_numpy().tolist()

@@ -2,12 +2,12 @@
 
 import io
 from collections.abc import Callable
-from typing import Any
+from typing import cast
 
 import numpy as np
 import pytest
 
-from axon._core.backend import Backend, DTypeName, backend_of, load
+from axon._core.backend import Array, Backend, DTypeName, Namespace, backend_of, load
 
 DTYPES: list[DTypeName] = ["bool_", "i32", "i64", "f16", "bf16", "f32", "f64"]
 FLOATS: list[DTypeName] = ["f16", "bf16", "f32", "f64"]
@@ -47,12 +47,12 @@ def test_backend_of(backend: Backend) -> None:
 
 
 def test_cast_makes_zero_dim_array(backend: Backend) -> None:
-    x = backend.from_numpy(np.array([1.0, 3.0, 2.0]), "f32")
-    position = backend.cast(backend.xp.argmax(x), "i64")
-    assert type(position) is type(x)  # NumPy 스칼라가 아니라 배열
-    assert position.shape == ()
-    assert backend.dtype_name(position) == "i64"
-    assert backend.to_numpy(position) == 1
+    x = backend.from_numpy(np.array(1.5), "f32")
+    y = backend.cast(backend.xp.add(x, x), "i64")  # np.add gives a scalar here
+    assert type(y) is type(x)
+    assert y.shape == ()
+    assert backend.dtype_name(y) == "i64"
+    assert backend.to_numpy(y) == 3
 
 
 @pytest.mark.parametrize("dtype", FLOATS)
@@ -76,7 +76,7 @@ def test_sum_of_bool_and_int(backend: Backend) -> None:
 
 
 # 프리미티브가 쓸 표준 함수들. 같은 식이 백엔드마다 같은 값을 내야 해요.
-STANDARD: dict[str, Callable[[Any, Any, Any], Any]] = {
+STANDARD: dict[str, Callable[[Namespace[Array, object], Array, Array], Array]] = {
     "add": lambda xp, a, b: xp.add(a, b),
     "subtract": lambda xp, a, b: xp.subtract(a, b),
     "multiply": lambda xp, a, b: xp.multiply(a, b),
@@ -110,7 +110,9 @@ def test_standard_functions(backend: Backend, name: str, dtype: DTypeName) -> No
     assert backend.dtype_name(y) == dtype
     tolerance = {"f16": 2e-3, "bf16": 2e-2, "f32": 1e-6, "f64": 1e-12}[dtype]
     actual = backend.to_numpy(y).astype(np.float64)
-    np.testing.assert_allclose(actual, f(np, a, b), rtol=tolerance, atol=tolerance)
+    numpy = cast("Backend", load("numpy"))
+    expected = f(numpy.xp, numpy.from_numpy(a, "f64"), numpy.from_numpy(b, "f64"))
+    np.testing.assert_allclose(actual, numpy.to_numpy(expected), rtol=tolerance, atol=tolerance)
 
 
 @pytest.mark.parametrize("draw", ["normal", "uniform"])
@@ -166,6 +168,6 @@ def test_f64_on_metal_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_load_errors() -> None:
     with pytest.raises(ValueError, match="torch"):
-        load("torch")  # ty: ignore[invalid-argument-type]
+        load("torch")  # ty: ignore[no-matching-overload]
     with pytest.raises(NotImplementedError):
         load("cupy")
