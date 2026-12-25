@@ -1,3 +1,4 @@
-# y(a, b) = a.concat(b, K)
+# y(a, b) = [a, b] along K, n = size of a
 # L = loss(y), g = ∂L/∂y
-# ∂L/∂a, ∂L/∂b = g cut along K
+# ∂L/∂a = g[:n]
+# ∂L/∂b = g[n:]

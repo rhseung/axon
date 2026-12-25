@@ -1,3 +1,3 @@
-# y(x) = x.transpose(T, N)
+# y(x)[n, t] = x[t, n]
 # L = loss(y), g = ∂L/∂y
-# ∂L/∂x = g.transpose(T, N)
+# ∂L/∂x[t, n] = g[n, t]

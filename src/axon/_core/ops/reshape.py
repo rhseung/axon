@@ -1,3 +1,3 @@
-# y(x) = x.reshape(B, T, N, K)
+# y(x) = x, in another shape
 # L = loss(y), g = ∂L/∂y
-# ∂L/∂x = g in the shape of x
+# ∂L/∂x = g, back in the shape of x

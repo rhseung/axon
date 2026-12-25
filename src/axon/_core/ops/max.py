@@ -1,3 +1,3 @@
-# y(x) = x.max(K)
+# y(x) = max_k x[k]
 # L = loss(y), g = ∂L/∂y
-# ∂L/∂x = g at the max, shared on ties, 0 elsewhere
+# ∂L/∂x[k] = g if x[k] == y else 0, shared on ties

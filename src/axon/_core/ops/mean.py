@@ -1,1 +1,1 @@
-# y(x) = x.mean(K) = x.sum(K) / K, no own backward
+# y(x) = sum_k x[k] / K, no own backward
