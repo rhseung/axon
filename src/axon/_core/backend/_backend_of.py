@@ -15,4 +15,4 @@ def backend_of[A: Array](x: A) -> Backend[A]:
         case "mlx.core":
             return cast("Backend[A]", load("mlx"))
         case module:
-            raise TypeError(f"모르는 배열이에요: {module}")
+            raise TypeError(f"unknown array type: {module}")

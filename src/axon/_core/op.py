@@ -25,4 +25,4 @@ class Op[*In, Out](ABC):
     def forward(self, *xs: *In) -> Out: ...
 
     def backward(self, g: Out, /) -> tuple[*In]:
-        raise NotImplementedError(f"{type(self).__name__} 에는 backward 가 없어요")
+        raise NotImplementedError(f"{type(self).__name__} has no backward")

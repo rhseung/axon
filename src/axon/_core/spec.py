@@ -17,22 +17,29 @@ class Spec[DT: DType, *S]:
 
     @overload
     @staticmethod
-    def of[D: DType, *A](a: Tensor[D, *A], b: Tensor[D, *A] | None = None, /) -> Spec[D, *A]: ...
+    def of[D: DType, *A](
+        a: Tensor[D, *A], b: Tensor[D, *A] | None = None, /, *, op: str = "and"
+    ) -> Spec[D, *A]: ...
     @overload  # ty can't read axes from a Shape, so *O is unknown
     @staticmethod
     def of[D: DType, *A, *B, *O](
-        a: Tensor[D, *A], b: Tensor[D, *B] | None = None, /, *, shape: Shape
+        a: Tensor[D, *A], b: Tensor[D, *B] | None = None, /, *, shape: Shape, op: str = "and"
     ) -> Spec[D, *O]: ...
     @staticmethod
     def of[D: DType, *A, *B, *O](
-        a: Tensor[D, *A], b: Tensor[D, *B] | None = None, /, *, shape: Shape | None = None
+        a: Tensor[D, *A],
+        b: Tensor[D, *B] | None = None,
+        /,
+        *,
+        shape: Shape | None = None,
+        op: str = "and",
     ) -> Spec[D, *O]:
-        """Promote dtypes. Broadcast shapes unless `shape` is given."""
+        """Promote dtypes. Broadcast shapes unless `shape` is given. `op` is for errors: `+`."""
         dtype = a.dtype
         if b is not None:
-            dtype = cast("type[D]", promote(a.dtype, b.dtype))
+            dtype = cast("type[D]", promote(a.dtype, b.dtype, op))
         if shape is None:
-            shape = a.shape if b is None else broadcast(a.shape, b.shape)
+            shape = a.shape if b is None else broadcast(a.shape, b.shape, op)
         return Spec(dtype, shape, backend_of(a._data))
 
     @property

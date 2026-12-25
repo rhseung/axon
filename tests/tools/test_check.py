@@ -29,7 +29,7 @@ def run(
     ("old", "new", "expected"),
     [
         ("", "", None),
-        ("sum(T)", "sum(C)", "model.py:8:16: error[shape] Tensor[f32, B, T] does not match"),
+        ("sum(T)", "sum(C)", "model.py:8:16: error[shape] return (B, T), expected"),
         ("4 * C", "4 * D", "model.py:5:20: error[unresolved-reference]"),
         ("T // 2", "x // 2", "model.py:7:21: error[unsupported-operator]"),
         (

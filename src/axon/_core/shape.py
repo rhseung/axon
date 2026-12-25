@@ -66,19 +66,16 @@ class Shape(tuple[int, ...]):
         """축이 몇 번째인지 0 이상의 번호로 돌려줘요. Axis 는 이름으로, int 는 위치로 찾아요."""
         if not isinstance(axis, Axis):
             if not -len(self) <= axis < len(self):
-                raise ShapeError(f"{self} 에는 {axis} 번째 축이 없어요")
+                raise ShapeError(f"index {axis} out of range: {self}")
             return axis % len(self)
         # tuple.index 는 == 로 찾아서 크기만 같은 이름 없는 축도 골라요
         found = [i for i, a in enumerate(self) if isinstance(a, Axis) and a.name == axis.name]
         if not found:
-            raise ShapeError(f"{self} 에는 {axis.name} 축이 없어요")
+            raise ShapeError(f"{axis.name} not in {self}")
         if len(found) > 1:
-            raise ShapeError(
-                f"{self} 에 {axis.name} 축이 {len(found)}번 있어요. "
-                "S = T 처럼 이름을 나누거나 위치로 골라 주세요 (예: -1)"
-            )
+            raise ShapeError(f"{axis.name} is ambiguous in {self}, use an index")
         if self[found[0]] != axis:
-            raise ShapeError(f"{axis.name} 축의 크기가 달라요: {self} / {axis}")
+            raise ShapeError(f"{axis} not in {self}")
         return found[0]
 
     @overload
@@ -92,7 +89,7 @@ class Shape(tuple[int, ...]):
         return super().__getitem__(self.position(key) if isinstance(key, Axis) else key)
 
 
-def broadcast(a: Shape, b: Shape) -> Shape:
+def broadcast(a: Shape, b: Shape, op: str = "and") -> Shape:
     """원소별 연산의 결과 shape. 오른쪽 끝부터 한 쌍씩 맞춰요.
 
     - 빈 자리와 이름 없는 1 은 상대 축을 따라 늘어나요. 이름 있는 축은 1 이어도 안 늘어나요.
@@ -109,7 +106,7 @@ def broadcast(a: Shape, b: Shape) -> Shape:
         elif x == y:  # 한쪽만 이름이 있어도 같다고 나와서, 이름 있는 쪽을 골라요
             axes.append(x if isinstance(x, Axis) else y)
         else:
-            raise ShapeError(f"{a} 와 {b} 를 맞출 수 없어요: {x} / {y}")
+            raise ShapeError(f"{a} {op} {b}: {x} != {y}")
     return Shape(reversed(axes))
 
 

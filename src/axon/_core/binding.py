@@ -37,21 +37,21 @@ class Binding:
         """x 가 힌트에 맞는지 보고, 처음 나온 매개변수를 x 의 축에 묶어요. 이름은 아직 안 붙여요."""
         if isinstance(hint, str):
             raise TypeError(
-                f"{where}: 힌트가 문자열이라 읽을 수 없어요. "
-                "from __future__ import annotations 를 지워 주세요"
+                f"{where} hint is a string, remove the quotes or the annotations import"
             )
         if not _is_tensor(hint):
             return
         if not isinstance(x, Tensor):
-            raise TypeError(f"{where}: Tensor 자리에 {type(x).__name__} 이(가) 왔어요")
-        for param, part in _split(hint, x, where):
+            raise TypeError(f"{where} {type(x).__name__}, expected Tensor")
+        before = dict(self.found)
+        if not _same_length(hint, x):
+            raise ShapeError(f"{where} {x.shape}, expected {_shape(hint, before)}")
+        for param, part in _split(hint, x):
             known = self.found.get(param, part) if _is_param(param) else (param,)
             if len(known) != len(part) or any(k != p for k, p in zip(known, part, strict=True)):
-                error = TypeError if part and isinstance(part[0], type) else ShapeError
-                raise error(
-                    f"{where}: {_show(known)} 자리에 {_show(part)} 이(가) 왔어요 "
-                    f"({_title(hint)} ← {x._title()})"
-                )
+                if part and isinstance(part[0], type):
+                    raise TypeError(f"{where} {_show(part)}, expected {_show(known)}")
+                raise ShapeError(f"{where} {x.shape}, expected {_shape(hint, before)}")
             if _is_param(param):
                 # 한쪽만 이름이 있으면 그 이름을 남겨요. 그래서 인자 순서가 바뀌어도 이름이 같아요
                 self.found[param] = tuple(
@@ -80,7 +80,7 @@ class Binding:
         if all(isinstance(a, Axis) for a in x.shape):
             return x
         axes: list[int] = []
-        for want, part in _split(hint, x, ""):
+        for want, part in _split(hint, x):
             known = self.found.get(want, part) if _is_param(want) else part
             axes += [a for a in known if isinstance(a, int)]
         return x._renamed(Shape(axes))
@@ -107,9 +107,9 @@ class Binding:
             assert isinstance(param.evaluate_default, FunctionType)
             value = self._into(param.evaluate_default, exact)(Format.VALUE)
         except ShapeError as e:
-            raise ShapeError(f"{param.__name__} 축을 계산할 수 없어요: {e} ({sizes})") from None
+            raise ShapeError(f"{param.__name__}: {e} ({sizes})") from None
         if not isinstance(value, int):
-            raise ShapeError(f"{param.__name__} 축의 크기가 정수가 아니에요: {value} ({sizes})")
+            raise ShapeError(f"{param.__name__}: {value}, expected int ({sizes})")
         return int(value)
 
     @staticmethod
@@ -131,15 +131,15 @@ def _replace(cell: CellType, values: Mapping[Param, Slot | Shape]) -> CellType:
     return CellType(values[content]) if _is_param(content) and content in values else cell
 
 
-def _split[D: DType, *S](
-    hint: TensorHint, x: Tensor[D, *S], where: str
-) -> Iterator[tuple[object, Slots]]:
+def _same_length[D: DType, *S](hint: TensorHint, x: Tensor[D, *S]) -> bool:
+    extra = 1 + len(x.shape) - len(hint.__args__)
+    return extra == 0 or (extra >= -1 and any(_is_star(want) for want in hint.__args__))
+
+
+def _split[D: DType, *S](hint: TensorHint, x: Tensor[D, *S]) -> Iterator[tuple[object, Slots]]:
     """힌트의 칸마다 (매개변수, 텐서에서 그 칸에 온 조각). `*S` 가 남는 축을 다 가져가요."""
     wants, given = hint.__args__, (x.dtype, *x.shape)
     extra = len(given) - len(wants)
-    star = any(_is_star(want) for want in wants)
-    if extra < -1 or (extra and not star):
-        raise ShapeError(f"{where}: 축 개수가 달라요 ({_title(hint)} ← {x._title()})")
     start = 0
     for want in wants:
         end = start + 1 + (extra if _is_star(want) else 0)
@@ -160,12 +160,20 @@ def _is_param(want: object) -> TypeIs[Param]:
 
 
 def _show(part: tuple[object, ...]) -> str:
-    return ", ".join(p.__name__ if isinstance(p, type) else str(p) for p in part) or "빈 자리"
+    return ", ".join(p.__name__ if isinstance(p, type) else str(p) for p in part)
 
 
-def _title(hint: TensorHint) -> str:
-    names = (
-        f"*{want.__args__[0].__name__}" if _is_star(want) else getattr(want, "__name__", str(want))
-        for want in hint.__args__
-    )
-    return f"Tensor[{', '.join(names)}]"
+def _shape(hint: TensorHint, found: Mapping[Param, Slots]) -> str:
+    """(B=2, D=784), or `B` if nothing is bound to it yet."""
+    axes: list[object] = []
+    for want in hint.__args__[1:]:
+        if _is_star(want):
+            star = want.__args__[0]
+            axes += found.get(star, (f"*{star.__name__}",))
+        elif isinstance(want, TypeVar):
+            (size,) = found.get(want, (want.__name__,))
+            is_unnamed = isinstance(size, int) and not isinstance(size, Axis)
+            axes.append(Axis(want.__name__, size) if is_unnamed else size)
+        else:
+            axes.append(want)
+    return f"({', '.join(map(str, axes))}{',' * (len(axes) == 1)})"

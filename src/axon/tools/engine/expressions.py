@@ -204,7 +204,7 @@ class Expressions(Names):
             if hint is None or not isinstance(x, Tensor):
                 continue
             try:
-                axes.match(hint, x, f"{title} 입력 {name}")
+                axes.match(hint, x, f"{title}: {name}")
             except ShapeError as e:
                 if not has_star(x):
                     self.problem(node, str(e))

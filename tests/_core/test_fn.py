@@ -67,18 +67,18 @@ def test_derived_axis_must_divide() -> None:
     class Scaled[C, F = 2 * C // 3](ax.Fn): ...
 
     assert Scaled[6].__name__ == "Scaled[C=6, F=4]"
-    with pytest.raises(ShapeError, match=r"F 축.*8 은\(는\) 3 .*C=4"):
+    with pytest.raises(ShapeError, match=r"F: 8 % 3 != 0 \(C=4\)"):
         Scaled[4]
-    with pytest.raises(ShapeError, match=r"K 축.*768 은\(는\) 10 .*C=768, N=10"):
+    with pytest.raises(ShapeError, match=r"K: 768 % 10 != 0 \(C=768, N=10\)"):
         Heads[768, 10]
 
 
 def test_wrong_sizes() -> None:
-    with pytest.raises(ShapeError, match="N 축의 크기"):
+    with pytest.raises(ShapeError, match=r"Heads\[C, N, K\]: missing N"):
         Heads[768]  # ty: ignore[invalid-type-arguments]
-    with pytest.raises(ShapeError, match="1개인데 2개"):
+    with pytest.raises(ShapeError, match=r"Same\[D\]: 2 sizes, expected 1"):
         Same[1, 2]  # ty: ignore[invalid-type-arguments]
-    with pytest.raises(TypeError, match="정수"):
+    with pytest.raises(TypeError, match="'784', expected int or dtype"):
         Same["784"]
     with pytest.raises(ShapeError, match=r"Heads\[C, N, K\]"):
         Heads()
@@ -123,7 +123,7 @@ def test_named_input_keeps_the_callers_name() -> None:
 
 
 def test_same_size_with_another_name() -> None:
-    with pytest.raises(ShapeError, match="D=784 자리에 F=784"):
+    with pytest.raises(ShapeError, match=r"x \(32, F=784\), expected \(B, D=784\)"):
         Same[784]()(zeros(32, F))
 
 
@@ -131,17 +131,12 @@ def test_wrong_input() -> None:
     model = Same[784]()
     with pytest.raises(ShapeError) as error:
         model(zeros(32, 100))
-    for part in (
-        "Same[D=784] 입력 x",
-        "D=784 자리에 100",
-        "Tensor[f32, B, D] ← Tensor[f32, 32, 100]",
-    ):
-        assert part in str(error.value)
-    with pytest.raises(ShapeError, match="축 개수"):
+    assert str(error.value) == "Same[D=784]: x (32, 100), expected (B, D=784)"
+    with pytest.raises(ShapeError, match=r"x \(784,\), expected \(B, D=784\)"):
         model(zeros(784))
-    with pytest.raises(TypeError, match="f32 자리에 i64"):
+    with pytest.raises(TypeError, match="x i64, expected f32"):
         model(zeros_of(i64, 32, 784))  # ty: ignore[invalid-argument-type]
-    with pytest.raises(TypeError, match="Tensor 자리에 ndarray"):
+    with pytest.raises(TypeError, match="x ndarray, expected Tensor"):
         model(np.zeros((32, 784)))  # ty: ignore[invalid-argument-type]
 
 
@@ -150,7 +145,7 @@ def test_wrong_output() -> None:
         def forward[B](self, x: Tensor[f32, B, D]) -> Tensor[f32, B, D]:
             return zeros(int(x.shape[0]), 3)
 
-    with pytest.raises(ShapeError, match="출력: D=4 자리에 3"):
+    with pytest.raises(ShapeError, match=r"return \(2, 3\), expected \(B=2, D=4\)"):
         Bad[4]()(zeros(2, 4))
 
 
@@ -160,7 +155,7 @@ def test_axis_must_agree_between_inputs() -> None:
             return y
 
     assert repr(Pair()(zeros(N, 10), zeros_of(i64, 8)).shape) == "(N=8,)"
-    with pytest.raises(ShapeError, match="입력 y: N=8 자리에 9"):
+    with pytest.raises(ShapeError, match=r"y \(9,\), expected \(N=8,\)"):
         Pair()(zeros(N, 10), zeros_of(i64, 9))
 
 
@@ -215,7 +210,7 @@ def test_star_between_axes() -> None:
 
     assert repr(Last[4]()(zeros(2, 3, 5, 4)).shape) == "(B=2, 3, 5, C=4)"
     assert repr(Last[4]()(zeros(2, 4)).shape) == "(B=2, C=4)"
-    with pytest.raises(ShapeError, match="축 개수"):
+    with pytest.raises(ShapeError, match=r"x \(4,\), expected \(B, \*S, C=4\)"):
         Last[4]()(zeros(4))
 
 
@@ -225,7 +220,7 @@ def test_dtype_parameter() -> None:
             return x
 
     assert AnyType()(zeros_of(i64, 2), zeros_of(i64, 2)).dtype is i64
-    with pytest.raises(TypeError, match="i64 자리에 f32"):
+    with pytest.raises(TypeError, match="y f32, expected i64"):
         AnyType()(zeros_of(i64, 2), zeros(2))  # ty: ignore[invalid-argument-type]
 
 
@@ -233,5 +228,5 @@ def test_axis_math_does_not_go_in_hints() -> None:
     class Bad(ax.Fn):
         def forward[T](self, x: Tensor[f32, 2 * T]) -> None: ...  # ty: ignore[unsupported-operator]
 
-    with pytest.raises(ShapeError, match="기본값으로"):
+    with pytest.raises(ShapeError, match="no axis math in hints"):
         Bad()(zeros(4))

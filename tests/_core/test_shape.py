@@ -82,22 +82,22 @@ def test_pick_axis_by_position() -> None:
 
 def test_repeated_name_needs_a_position() -> None:
     weight = Shape((D, D))
-    with pytest.raises(ShapeError, match=r"D 축이 2번.*S = T"):
+    with pytest.raises(ShapeError, match=r"D is ambiguous in \(D=784, D=784\)"):
         weight.position(D)
     assert weight.position(-1) == 1
 
 
 def test_missing_axis() -> None:
-    with pytest.raises(ShapeError, match="N 축이 없어요"):
+    with pytest.raises(ShapeError, match=r"N not in \(B=8, T=8\)"):
         Shape((B, T)).position(N)
-    with pytest.raises(ShapeError, match="N 축이 없어요"):
+    with pytest.raises(ShapeError, match=r"N not in \(8, 8\)"):
         Shape((8, 8)).position(N)  # 이름 없는 축은 크기가 같아도 고르지 않아요
-    with pytest.raises(ShapeError, match="2 번째"):
+    with pytest.raises(ShapeError, match="index 2 out of range"):
         Shape((B, T)).position(2)
 
 
 def test_same_name_with_another_size() -> None:
-    with pytest.raises(ShapeError, match=r"\(B=8, T=8\) / T=16"):
+    with pytest.raises(ShapeError, match=r"T=16 not in \(B=8, T=8\)"):
         Shape((B, T)).position(Axis("T", 16))
 
 
@@ -153,6 +153,5 @@ def test_broadcast_mismatch(a: tuple[int, ...], b: tuple[int, ...]) -> None:
 
 def test_broadcast_error_shows_shapes_and_the_pair() -> None:
     with pytest.raises(ShapeError) as error:
-        broadcast(Shape((B, K)), Shape((T, K)))
-    for part in ("(B=8, K=10)", "(T=8, K=10)", "B=8 / T=8"):
-        assert part in str(error.value)
+        broadcast(Shape((B, K)), Shape((T, K)), "+")
+    assert str(error.value) == "(B=8, K=10) + (T=8, K=10): B=8 != T=8"

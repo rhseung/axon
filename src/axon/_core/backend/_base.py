@@ -33,7 +33,7 @@ class Backend[A: Array = Array, D = object](ABC):
         for dtype, native in self.dtypes.items():
             if x.dtype == native:
                 return dtype
-        raise TypeError(f"axon 에 없는 dtype 이에요: {x.dtype}")
+        raise TypeError(f"unsupported dtype: {x.dtype}")
 
     def cast(self, x: A, dtype: type[DType]) -> A:
         """계산 결과를 우리가 정한 dtype 의 배열로 맞춰요.
