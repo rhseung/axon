@@ -1,7 +1,6 @@
 """NumPy: 표준 밖 차이만 (dtype 대응, bf16 은 ml-dtypes, 복사, 난수)."""
 
 from collections.abc import Mapping
-from typing import Any, ClassVar
 
 import ml_dtypes
 import numpy as np
@@ -9,10 +8,10 @@ import numpy as np
 from axon._core.backend._base import Backend, DTypeName
 
 
-class NumPyBackend(Backend[np.ndarray]):
+class NumPyBackend(Backend[np.ndarray, np.dtype]):
     name = "numpy"
     xp = np
-    dtypes: ClassVar[Mapping[DTypeName, Any]] = {
+    dtypes: Mapping[DTypeName, np.dtype] = {
         "bool_": np.dtype(np.bool_),
         "i32": np.dtype(np.int32),
         "i64": np.dtype(np.int64),

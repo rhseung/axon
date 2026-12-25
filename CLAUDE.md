@@ -12,9 +12,9 @@
 
 ## 설계 문서
 
-모든 결정의 기록은 [`docs/design.md`](docs/design.md) 예요. 이 파일이 기준이에요.
+스펙은 [`docs/design.md`](docs/design.md) 예요. 공개 API 모양, 구현 순서, 코드만 봐서는 이유를 알 수 없는 큰 결정만 적어요.
 - 코드와 문서가 다르면 문서를 확인하고, 사용자에게 어느 쪽이 맞는지 물어요.
-- 구현하면서 새로 정한 건 그 코드와 같은 커밋으로 `docs/design.md` 에도 적어요.
+- 이 셋이 바뀔 때만 그 코드와 같은 커밋으로 고쳐요. 구현 세부(오류 종류, 내부 함수의 동작)는 적지 않아요. 코드, 타입, 테스트가 보여줘요.
 - claude.ai 의 설계 문서(https://claude.ai/artifact/SocvT5whdK27Z8iUaQMcgd)는 옮기기 전 사본이에요.
 
 ## 커밋과 PR
@@ -45,10 +45,11 @@
 - 레이어·활성화·손실은 대문자 클래스(`net.ReLU()`). 소문자 함수나 미리 만든 인스턴스는 없어요.
 - 모드나 상태를 메서드로 켜고 끄지 않아요. 환경이 다른 구간은 컨텍스트 매니저(`with model.train():`, `with ax.seed(0):`).
 - 설정 옵션은 `*` 뒤 키워드 전용, 타입 명시. `**kwargs` 금지.
+- `Any` 는 쓰지 않아요 (`Tensor[Any, ...]` 처럼 타입 인자 안에도). 타입 매개변수, Protocol, `object` 로 적어요. ruff 가 `typing.Any` import 를 막아요.
 - 공개 API 는 shape 타입(`Tensor[f32, B, T]`)을 달아요. 맨 `Tensor` 는 쓰지 않아요.
 - 축은 타입 매개변수예요. `[]` 는 shape, `()` 는 설정: `class Attention[C, N, K = C // N](ax.Fn)`, `GPT2[768, 12](layers=12)`, 호출마다 바뀌는 축은 `forward[B, T]`. 축 계산(`C // N`, `4 * C`)에 `# ty: ignore` 를 달지 않아요 (`ax check` 가 걸러요).
 - 레이어에 backward 를 직접 쓰려면 Fn 에서 `backward` 를 오버라이드해요. 안 하면 안쪽 연산으로 미분해요 (프리미티브와 같은 규칙).
 - backward 는 forward 인자 순서대로 기울기 하나씩을 튜플로 돌려줘요. 상수 인자(bool·정수 dtype, `x.detach()`, 미분 대상과 이어지지 않은 값) 자리는 `None`. 파라미터가 있는 레이어는 직접 미분할 계산을 W, b 도 인자로 받는 파라미터 없는 Fn(예: `Affine`)으로 빼고, 레이어는 그걸 부르기만 해요.
 - 텐서는 불변(`+=` 없음), 모델(Fn)은 바뀌는 그릇(`model.update(...)`).
 - 프리미티브는 `_core/ops/` 의 Op 클래스만 손으로 쓰고, 칸·메서드·probe 는 `scripts/gen_prims.py` 가 생성해요. 생성 영역은 손으로 고치지 않아요.
-- 계산은 Array API 표준(`x.__array_namespace__()`)으로. 백엔드 파일에는 표준 밖 차이만.
+- 계산은 Array API 표준(`backend.xp`)으로. 백엔드 파일에는 표준 밖 차이만.
