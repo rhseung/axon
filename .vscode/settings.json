@@ -25,6 +25,6 @@
   "python.testing.unittestEnabled": false,
   "python.testing.pytestArgs": ["tests"],
   "[toml]": { "editor.defaultFormatter": "tamasfe.even-better-toml" },
-  "files.readonlyInclude": { "src/axon/_core/_probes.py": true }, // generated
+  "files.readonlyInclude": { "tests/typing_probes.py": true }, // generated
   "files.exclude": { "**/__pycache__": true, "**/.pytest_cache": true, "**/.ruff_cache": true }
 }

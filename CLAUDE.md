@@ -50,5 +50,5 @@
 - 레이어에 backward 를 직접 쓰려면 Fn 에서 `backward` 를 오버라이드해요. 안 하면 안쪽 연산으로 미분해요 (프리미티브와 같은 규칙).
 - backward 는 forward 인자 순서대로 기울기 하나씩을 튜플로 돌려줘요. 상수 인자(bool·정수 dtype, `x.detach()`, 미분 대상과 이어지지 않은 값) 자리는 `None`. 파라미터가 있는 레이어는 직접 미분할 계산을 W, b 도 인자로 받는 파라미터 없는 Fn(예: `Affine`)으로 빼고, 레이어는 그걸 부르기만 해요.
 - 텐서는 불변(`+=` 없음), 모델(Fn)은 바뀌는 그릇(`model.update(...)`).
-- 프리미티브는 `_core/ops/` 의 Op 클래스만 손으로 쓰고, 칸·메서드·probe 는 `scripts/gen_prims.py` 가 생성해요. 생성 영역은 손으로 고치지 않아요.
+- 프리미티브는 `_core/ops/` 의 Op 클래스만 손으로 쓰고, 칸·메서드·타입 힌트 테스트(`tests/typing_probes.py`)는 `scripts/gen_prims.py` 가 생성해요. 생성 영역은 손으로 고치지 않아요.
 - 계산은 Array API 표준(`backend.xp`)으로. 백엔드 파일에는 표준 밖 차이만.
