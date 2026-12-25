@@ -9,7 +9,7 @@ from typing import Self, TypeVar, TypeVarTuple, Unpack
 from axon._core.dtype import DTYPES, DType
 from axon._core.shape import Shape
 from axon._core.tensor import Tensor
-from axon.tools.engine.project import AXON, Module
+from axon.tools.engine.project import AXON, Module, Project
 from axon.tools.engine.report import Known, Problem, Report
 from axon.tools.engine.source import Span, type_params
 from axon.tools.engine.symbols import Count, Star, Var, dtype_var, stand_in
@@ -24,7 +24,8 @@ DTYPE = AXON / "_core/dtype.py"
 class Shared:
     """Kept for one `infer` call."""
 
-    def __init__(self) -> None:
+    def __init__(self, project: Project) -> None:
+        self.project = project
         self.attrs: dict[tuple[ast.ClassDef, str], Env] = {}  # self.fc1, ... of MLP[C]
         self.active: set[tuple[ast.stmt, str]] = set()  # top-level names being looked up
 
@@ -99,7 +100,7 @@ class Names(ABC):
 
     def imported(self, module: Module, stmt: ast.Import | ast.ImportFrom, name: str) -> Value:
         try:
-            found = module.imported(stmt, name)
+            found = module.imported(self.shared.project, stmt, name)
         except LookupError, OSError, UnicodeDecodeError:
             return None
         return found if isinstance(found, Module) else self.top_level(*found)
@@ -109,7 +110,7 @@ class Names(ABC):
             if name in base.defs:
                 return self.top_level(base, name)
             try:
-                return base.submodule(name)
+                return base.submodule(self.shared.project, name)
             except LookupError, OSError, UnicodeDecodeError:
                 return None
         if not isinstance(base, Object):

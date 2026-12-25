@@ -271,6 +271,16 @@ def test_half_typed_line(tmp_path: Path) -> None:
     assert labels["c"] == "Tensor[f32, B, C]"
 
 
+def test_unsaved_text(tmp_path: Path) -> None:
+    file = tmp_path / "model.py"
+    file.write_text(HEAD)
+    saved = Project(tmp_path)
+    code = HEAD + "\ndef f[B, K](x: Tensor[f32, B, K]): ..."
+    edited = saved.edit(file, Source(code))
+    assert infer(edited, file).known[-1].label == "Tensor[f32, B, K]"
+    assert len(infer(saved, file).known) == len(infer(edited.edit(file, None), file).known)
+
+
 def test_columns_after_korean() -> None:
     source = Source('x = "가😀"; y')
     column = len(source.text[:-1].encode())
