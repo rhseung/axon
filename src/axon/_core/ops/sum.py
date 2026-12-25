@@ -1,4 +1,4 @@
-# y = x.sum(K)
+# y(x) = x.sum(K)
 # L = loss(y), g = ∂L/∂y
 # ∂L/∂x = g spread along K
 

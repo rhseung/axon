@@ -1,4 +1,4 @@
-# y = a + b
+# y(a, b) = a + b
 # L = loss(y), g = ∂L/∂y
 # ∂L/∂a = g
 # ∂L/∂b = g
