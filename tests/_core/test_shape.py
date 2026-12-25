@@ -163,6 +163,4 @@ def test_broadcast_error_shows_the_missing_axis() -> None:
     assert str(error.value) == (
         "cannot broadcast (B=8, T=8, K=10) + (B=8, K=10) as (1, B=8, K=10), axis 1: T=8 != B=8"
     )
-    assert error.value.__notes__ == [
-        "  (B=8, T=8, K=10)\n+ (  1, B=8, K=10)\n          ^ T=8 != B=8"
-    ]
+    assert error.value.__notes__ == ["  B=8, T=8, K=10\n+   1, B=8, K=10\n         ^ T=8 != B=8"]

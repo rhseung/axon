@@ -19,6 +19,8 @@ from itertools import zip_longest
 from math import prod
 from typing import Self, SupportsIndex, overload
 
+from axon._core.aligned import aligned
+
 
 class ShapeError(ValueError): ...
 
@@ -114,23 +116,15 @@ def _cannot_broadcast(a: Shape, b: Shape, op: str, axis: int) -> ShapeError:
     """One line for editors. The note under it shows only in a traceback.
 
     cannot broadcast (B, T, C) + (B, C) as (1, B, C), axis 1: T != B
-      (B, T, C)
-    + (1, B, C)
-          ^ T != B
+      B, T, C
+    + 1, B, C
+         ^ T != B
     """
     ndim = max(len(a), len(b))
     x, y = (Shape((1,) * (ndim - len(s)) + s) for s in (a, b))
     left, right = (f"{s}" if s == full else f"{s} as {full}" for s, full in ((a, x), (b, y)))
-    pair = f"{x[axis]} != {y[axis]}"
-    error = ShapeError(f"cannot broadcast {left} {op} {right}, axis {axis}: {pair}")
-
-    widths = [max(len(str(p)), len(str(q))) for p, q in zip(x, y, strict=True)]
-    top, bottom = (
-        f"({', '.join(str(p).rjust(w) for p, w in zip(s, widths, strict=True))})" for s in (x, y)
-    )
-    margin = " " * (len(op) + 1)
-    caret = " " * (sum(widths[: axis + 1]) + 2 * axis) + "^"
-    error.add_note(f"{margin}{top}\n{op} {bottom}\n{margin}{caret} {pair}")
+    error = ShapeError(f"cannot broadcast {left} {op} {right}, axis {axis}: {x[axis]} != {y[axis]}")
+    error.add_note(aligned(op, x, y, axis=axis))
     return error
 
 
