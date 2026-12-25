@@ -29,6 +29,7 @@ MODULES = [
     "axon.net.linear",
     "axon.optim.adamw",
     "axon.optim.sched.warmup_cosine",
+    "axon.tools.engine",
     "axon.tools.__main__",
 ]
 
