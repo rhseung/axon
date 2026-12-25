@@ -1,0 +1,88 @@
+"""Source: text of one file and its AST."""
+
+import ast
+import re
+from functools import cached_property
+from typing import NamedTuple
+
+
+class Span(NamedTuple):
+    """Lines from 1, columns from 0 in UTF-8 bytes, like `ast`."""
+
+    line: int
+    col: int
+    end_line: int
+    end_col: int
+
+    @classmethod
+    def of(cls, node: ast.expr) -> Span:
+        end_line, end_col = node.end_lineno, node.end_col_offset
+        assert end_line is not None and end_col is not None
+        return cls(node.lineno, node.col_offset, end_line, end_col)
+
+    def covers(self, line: int, col: int) -> bool:
+        return (self.line, self.col) <= (line, col) < (self.end_line, self.end_col)
+
+
+class Source:
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+    @cached_property
+    def lines(self) -> list[str]:
+        return re.split(r"\r\n|\r|\n", self.text)
+
+    @cached_property
+    def tree(self) -> ast.Module | None:
+        """Half-typed lines are read as `pass`, so the rest of the file keeps its shapes."""
+        lines = list(self.lines)
+        for _ in range(5):
+            try:
+                return ast.parse("\n".join(lines))
+            except SyntaxError as e:
+                at = (e.lineno or 0) - 1
+                if not 0 <= at < len(lines) or lines[at].strip() == "pass":
+                    return None
+                indent = lines[at][: len(lines[at]) - len(lines[at].lstrip())]
+                lines[at] = f"{indent}pass"
+            except ValueError:  # null bytes
+                return None
+        return None
+
+    def column(self, line: int, col: int, encoding: str) -> int:
+        """UTF-8 byte column -> column in `encoding`."""
+        head = self.lines[line - 1].encode()[:col].decode(errors="ignore")
+        return _length(head, encoding)
+
+    def byte_column(self, line: int, col: int, encoding: str) -> int:
+        """Column in `encoding` -> UTF-8 byte column."""
+        text = self.lines[line - 1] if line <= len(self.lines) else ""
+        return len(text[: self.index(text, col, encoding)].encode())
+
+    @staticmethod
+    def index(text: str, col: int, encoding: str) -> int:
+        """Column in `encoding` -> index into `text`."""
+        if text.isascii() or encoding == "utf-32":
+            return min(col, len(text))
+        at = 0
+        for i, char in enumerate(text):
+            if at >= col:
+                return i
+            at += _length(char, encoding)
+        return len(text)
+
+
+def type_params(
+    node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef,
+) -> dict[str, ast.TypeVar | ast.TypeVarTuple]:
+    return {p.name: p for p in node.type_params if isinstance(p, (ast.TypeVar, ast.TypeVarTuple))}
+
+
+def _length(text: str, encoding: str) -> int:
+    match encoding:
+        case "utf-8":
+            return len(text.encode())
+        case "utf-16":
+            return len(text.encode("utf-16-le")) // 2
+        case _:  # utf-32: one per character
+            return len(text)
