@@ -1,1 +1,1 @@
-# y(x) = x.detach(), same value, no gradient
+# y(x) = x, but ∂y/∂x = 0 by definition

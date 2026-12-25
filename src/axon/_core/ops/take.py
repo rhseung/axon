@@ -1,3 +1,3 @@
-# y(w, idx) = w.take(idx, V), (V, C) at (B, T) -> (B, T, C)
+# y(w, idx)[b, t] = w[idx[b, t]]
 # L = loss(y), g = ∂L/∂y
-# ∂L/∂w[idx] += g, a repeated idx adds up
+# ∂L/∂w[v] = sum of g[b, t] where idx[b, t] == v
